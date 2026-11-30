@@ -100,3 +100,41 @@ python3 scripts/benchmark.py
 ## MoonBit 库入口
 
 模块名为 `z2823253773-p/kanon`。核心入口为 `audit.audit`、`mondrian.anonymize`、`mondrian.verify`，以及 `io.parse_schema`、`io.parse_original_csv`、`io.decode_csv`、`io.encode_csv`。参见 [技术设计](TECH_DESIGN.md)、[PRD](PRD.md)、[路线图](ROADMAP.md) 和 [审查记录](REVIEW.md)。
+
+使用本地检出的 `kanon` 时，可在消费方的 `moon.mod.json` 中添加路径依赖。以下示例假设两个项目目录并列。
+
+```json
+{
+  "name": "example/kanon-consumer",
+  "deps": { "z2823253773-p/kanon": { "path": "../kanon" } }
+}
+```
+
+在应用包的 `moon.pkg` 中导入核心包。以下为可直接运行的应用包。
+
+```moonbit
+import {
+  "z2823253773-p/kanon/io",
+  "z2823253773-p/kanon/model",
+  "z2823253773-p/kanon/mondrian",
+}
+
+pkgtype(kind: "executable")
+```
+
+将下列代码保存到同一包的 `main.mbt`。示例使用合成数据，核验通过后输出 JSON 报告。
+
+```moonbit
+fn main {
+  let schema_json =
+    #|{"columns":[{"name":"age","role":"numeric_qid","decimals":0}]}
+  let schema = @io.parse_schema(schema_json).unwrap()
+  let original = @io.parse_original_csv("age\n21\n22\n").unwrap()
+  let target = @model.PrivacyTarget::new(2)
+  let released = @mondrian.anonymize(original, schema, target, Strict).unwrap()
+  let csv = @io.encode_csv(released.table, schema).unwrap()
+  let candidate = @io.decode_csv(csv, schema).unwrap()
+  let verified = @mondrian.verify(original, candidate, schema, target).unwrap()
+  println(@io.format_report(verified, json=true))
+}
+```
