@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install the pinned MoonBit toolchain
+        shell: bash
+        env:
+          # This archived release matches the version used for local validation.
+          MOONBIT_RELEASE: https://github.com/moonbit-community/moonbit-overlay/releases/download/v0.10.4%2B2cc641edf%2B75c7e1f
+        run: |
+          mkdir -p "$RUNNER_TEMP/moonbit-download" "$HOME/.moon/lib"
+          cd "$RUNNER_TEMP/moonbit-download"
+          curl -fsSLO --retry 3 "$MOONBIT_RELEASE/moonbit-linux-x86_64.tar.gz"
+          curl -fsSLO --retry 3 "$MOONBIT_RELEASE/moonbit-core.tar.gz"
+          sha256sum --check <<'CHECKSUMS'
+          31b7fc5cc78657964a6d545792ecd7fb8eed51b97c7431a17458b58734303381  moonbit-linux-x86_64.tar.gz
+          03ad55b99f3e431f3cb81b4e2bb28bb98173304e4a1b18a891ea027cabba5d1c  moonbit-core.tar.gz
+          CHECKSUMS
+          tar -xzf moonbit-linux-x86_64.tar.gz -C "$HOME/.moon"
+          tar -xzf moonbit-core.tar.gz -C "$HOME/.moon/lib"
+          chmod +x "$HOME/.moon/bin/"* "$HOME/.moon/bin/internal/tcc"
+          export PATH="$HOME/.moon/bin:$PATH"
+          moon -C "$HOME/.moon/lib/core" bundle --warn-list -a --all
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+      - name: Check and test all targets
+        shell: bash
+        run: |
+          moon version
+          for target in native js wasm-gc; do
+            moon check --target "$target" --deny-warn
+            moon test --target "$target" --deny-warn
+          done
+      - name: Build Native CLI and run the R6 oracle
+        shell: bash
+        run: |
+          moon build --target native --deny-warn
+          python3 scripts/oracle_kanon.py
