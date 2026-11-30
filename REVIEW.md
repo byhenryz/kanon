@@ -32,11 +32,43 @@
 - **M3** 以确定性的最大桶抑制及单类可行性取代旧设计中的离群删除及整表抑制。核验器按原行位置核对，合规性以最后的输出等价类重算。按 R5 对照小表枚举，并按路线图运行三端验证后交 Gate 1。
 
 ## Gate 1：核心算法闭环审查（M3 结束后）
-- **状态**：待审
-- **检查项**：从提交干净快照独立复跑 `moon check && moon test`（Native / JS / Wasm-GC）；核验 R1–R5（精确 EMD、entropy-$l$、Strict/Relaxed Mondrian、300 组随机表 100% 过独立 `verify`、篡改与非法层级树拒绝）；无多余抽象与屎山代码。
-- **结论与返工项**：待填写。
+
+- **状态**：通过（2026-11-30），放行 M4。
+- **审查基线**：提交 `6223fdfd9d1ec4773bb0d33e938e7901ef23bdb0`。经 `git log --stat` 核实 `PRD.md`、`PROPOSAL.md`、`REVIEW.md` 在 M0 后无任何改动。从该提交导出干净临时快照，独立运行 `moon check --deny-warn`、`moon test --deny-warn`（Native、JS、Wasm-GC）及 `moon build --target native --deny-warn`。Moon CLI 版本 `0.1.20260713`，Native / JS / Wasm-GC 三端均 `18/18` 通过且零警告，Native CLI 骨架构建通过。
+- **独立复算**：另以 Python 独立核算 R1–R4 全部解析指标（医疗表 `DM=14`、混合表 `NCP=7/12`、`ties` 表 `0.5/0.25`、支持集 `{0,1,100}` 分类 EMD `2/3` 与秩距 EMD `1/2`、`A,A,A,B` 抑制前后熵与 `NCP=0.625`、`Int64` 极值跨度 `NCP=0.875` 及同频敏感值平局抑制），并独立穷举 500 组固定种子小表验证最大桶逐行抑制与全子集枚举最少抑制数 100% 一致。
+
+| 验收项 | 判定 | 复核证据 |
+| --- | --- | --- |
+| R1 | 通过 | 6 行医疗表报 `compliant=false`、`actual_k=1`、`actual_distinct_l=1`、`dm=14`、`ncp=None`；精准列出 `["24","500","F"]`（行 `[3]`，触 `K/DistinctL`）与 `["31","510","F"]`（行 `[2,5]`，触 `DistinctL`）。[审计测试](src/audit/audit_test.mbt#L2) |
+| R2 | 通过 | 混合表与中位同值表均移除 `direct_id`，Strict/Relaxed 结果均通过独立 `verify`，三端测试夹具规范 CSV 字节一致；`ties` 表 Strict 一类（`NCP=0.5, DM=36`）、Relaxed 两类（`NCP=0.25, DM=18`）；混合表 `NCP=7/12, DM=18`；另覆盖 LCA 记录归桶与 `Int64` 全跨度损失。[泛化测试](src/mondrian/mondrian_test.mbt#L50) · [损失测试](src/audit/audit_test.mbt#L193) |
+| R3 | 通过 | 分类 EMD `2/3`、有序秩距 EMD `1/2`、同分布与单值 `0.0`、EMD 与熵空间 `1e-12` 容差边界全部通过；`t=0` 阻止合法 `k=2` 切分保留父类（`DM=16`）；不可满足的规模与熵目标返回 `Err(Unsatisfiable)`。[EMD与熵测试](src/audit/audit_test.mbt#L45) · [切分阻止测试](src/mondrian/mondrian_test.mbt#L101) |
+| R4 | 通过 | `A,A,A,B`（`k=3, entropy_l=1.85`）在预算 0 无解、预算 1 抑制最早的 `A` 行（全字段遮蔽，`NCP=0.625, DM=13`）；合法根 `*` 核验通过；全抑制不合规、部分抑制拒绝；环/断链/重名/保留字层级树及越界/超精度定点拒绝；`verify` 全面拒绝删行、改列、篡改敏感/忽略列、超域/反转/不覆盖区间、非祖先/越界节点 ID 与超额抑制；全 `Int64` 极值跨度零溢出。[模型测试](src/model/model_test.mbt#L7) · [抑制与核验测试](src/mondrian/mondrian_test.mbt#L134) |
+| R5 | 通过 | 300 组固定种子混合小表在 Native / JS / Wasm-GC 三端均通过：153 组可行结果全部通过 `verify` 且抑制数与独立子集枚举一致（含 11 组抑制正例），147 组无解均由枚举确认，逐行区间包含、分类祖先与保留列文本均核对。[性质测试](src/mondrian/properties_test.mbt#L61) |
+
+- **架构与反屎山审查**：包结构严格遵循 `model` / `audit` / `mondrian` / `io` + `cmd/main`（`supported_targets = "native"`），核心包零外部 Mooncakes 依赖；`UInt64` 定点解析与无符号跨度、`Int64` 交叉相乘 EMD（`N <= 2^31 - 1` 无溢出）、确定性平局规则及无外部状态 `verify` 实现紧凑干净，未发现冗余抽象或逻辑漏洞。[定点数](src/model/fixed.mbt) · [敏感度量](src/audit/sensitive.mbt) · [切分](src/mondrian/partition.mbt) · [抑制](src/mondrian/suppression.mbt) · [核验](src/mondrian/verify.mbt)
+- **M4 交接提示**：实现对话可启动 M4。需重点落实：① 用正式 `src/io` 编码器覆盖 R2 三端规范 CSV 字节断言，并支持 `"[lo,hi]"` 区间引号封装与读入时逗号后可选 ASCII 空格；② `verify` 严格区分退出码 `1`（可解析但超域区间/未知分类节点等核验失败）与 `2`（坏 CSV/Schema/原表错误）；③ `--out` 同文件保护需同时检查原始 CSV 与 Schema 文件（含符号链接与硬链接），失败时不创建新文件也不改写已有输出；④ 交付 4 组 `examples/` 与标准库 Python `scripts/oracle_kanon.py`（30 组 `50×5`–`500×8` 对拍）。
 
 ## Gate 2：最终交付模拟评审（M4 结束后）
-- **状态**：待审
-- **检查项**：R6（30 组大表 Python 独立对拍误差 $< 10^{-12}$ + CLI 端到端样例与退出码 `0/1/2` + 同文件保护 + 无解不写结果）；`README.md` 一键复现有效；按官方 4×25 分维度模拟评审放行。
-- **结论与放行决定**：待填写。
+
+- **状态**：通过（2026-11-30）。R6 与全部交付条件达标，放行将本地 Gate 1 + Gate 2 验收记录提交并推送到公开仓库。
+- **审查基线**：提交 `f4a010f7f10c3e28c3cf16c8fc55fa77732c9041` 的干净导出快照。核实 `PRD.md`、`PROPOSAL.md`、`src/model`、`src/audit` 与 `src/mondrian` 实现文件均未被篡改（仅更新 `mondrian_test.mbt` 使用正式 `@io.encode_csv`/`@io.decode_csv` 做 R2 三端字节断言）。环境为 macOS arm64、Moon CLI `0.1.20260713`、Python 3 标准库（零第三方依赖）。
+- **构建与三端测试**：在干净快照独立运行 `moon check --target <backend> --deny-warn` 与 `moon test --target <backend> --deny-warn`，Native / JS / Wasm-GC 三端均 **22/22 通过且零警告**，`moon build --target native --deny-warn` 通过。
+- **R6 CLI 与对拍复跑**：
+  - `python3 scripts/oracle_kanon.py` 全通过：4 组样例（`medical`、`mixed`、`t-closeness`、`suppression`）及全部错误场景通过；30 组固定种子大表（50–500 行、5–8 列，覆盖分类/有序数值敏感列、Strict/Relaxed 与 6 组抑制正例）经 Python `Fraction` 精确独立重算，规模、distinct 值数、抑制数与 DM 完全一致，最大绝对误差 `actual_entropy_l=8.88e-16`、`actual_t_closeness=0`、`ncp=7.33e-15`。[对拍脚本](scripts/oracle_kanon.py)
+  - 逐条实跑 [README.md](README.md) 中的 CLI 复现命令，全部通过。
+  - 另做独立对抗性 CLI 检查：无敏感列 Schema（`actual_distinct_l`/`entropy_l`/`t_closeness` 为 `null`）、CRLF 输入 + 中文 UTF-8 标签转 LF 输出、无末尾换行 CSV、`audit` 对脱敏结果返回退出码 `0` 且 `ncp=null`、Schema JSON 重复键返回退出码 `2`、`--help` 返回退出码 `0`，全部符合 PRD。
+  - 审查 `src/cmd/main/file_io.c` 与 `src/io/schema.mbt`：`mkstemp` + `fsync` + `rename` 原子落盘、`O_NONBLOCK`/`S_ISREG` 保护、双重同 inode 检查原始 CSV 与 Schema（含软硬链接与路径别名）及 `RLIMIT_FSIZE` 写入失败回滚清理，实现严谨干净。
+- **交付状态**：`f4a010f` 已在公开仓库 `origin/main`；本次验收后可将本地 [REVIEW.md](REVIEW.md)（含 Gate 1 与 Gate 2 结论）提交并推送到 [公开仓库](https://github.com/z2823253773-p/kanon) 完成交付。
+
+### 季度赛模拟评分
+
+按官方四项各 25 分标准作内部模拟评分，合计 **93/100**。[赛事评分标准](https://moonbitlang.github.io/Hackathon2026/)
+
+| 官方维度 | 模拟分 | 证据与判断 |
+| --- | ---: | --- |
+| 工程深度与实现强度 | 24/25 | 纯库与 Native CLI 完整贯通，覆盖审计、脱敏、独立核验、文本/JSON 报告、原子落盘与软硬链接保护，四组样例一键复现。Native 实测覆盖 macOS arm64。 |
+| 技术贡献与攻关 | 24/25 | 零外部包实现确定性 Strict/Relaxed 混合 Mondrian、无符号全 `Int64` 跨度定点、整数交叉相乘精确分类/秩距 EMD、最优最少最大桶抑制与独立核验，无冗余抽象。 |
+| 生态增量 | 21/25 | 经 4,144/4,157 全量索引核查无同名及直接同类，填补 MoonBit 表格隐私审计与脱敏空白，核心库三端可嵌入；目前以标准样例与合成大表为主。 |
+| 开发与验证能力 | 24/25 | 全程 Lean SDD、聚焦提交与三轮独立快照验收，兼具解析小表、300 组子集枚举、30 组零依赖 Python 精确对拍与 `RLIMIT_FSIZE` 故障注入测试。 |
+
+Apache-2.0 许可证与方法来源已随仓库提供。[许可证](LICENSE) · [项目说明](PROPOSAL.md)
