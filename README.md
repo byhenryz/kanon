@@ -70,6 +70,33 @@ Schema 使用一个 `columns` 数组。每一项声明 `name` 和 `role`，覆�
 
 CSV 使用 UTF-8、表头和逗号分隔，接受 LF 或 CRLF。输出使用 LF。普通字段无引号，泛化区间写成 `"[20.0,29.0]"`，读入时支持区间逗号后的 ASCII 空格。抑制行保留位置，所有保留列均写 `__SUPPRESSED__`。
 
+## 性能基准
+
+```bash
+moon build --target native --deny-warn
+python3 scripts/benchmark.py
+```
+
+以下为 2026-11-30 在 MacBook Air（Apple M5、32 GB、macOS 26.4）上使用 Moon CLI `0.1.20260713` 和 Python 3.14.6 测得的 Native Debug 数据。每种命令预热一次，取五次中位数。计时包含进程启动、文件读写和报告输出。固定种子为 `20261130 + 行数`，每表六列，目标为 $k=5$、distinct $l=2$、$t=0.35$。原表的分数列每行唯一，`audit` 预期退出 `1`，NCP 缺失。两种模式分别核验各自产物，`verify` 的 NCP 与 DM 应与脱敏报告一致。
+
+| Rows | Command | Median (ms) | Rows/s | NCP | DM |
+| ---: | --- | ---: | ---: | ---: | ---: |
+| 100 | audit (raw) | 2.61 | 38,384 | - | 100 |
+| 100 | anonymize (Strict) | 2.60 | 38,497 | 0.328108 | 752 |
+| 100 | verify (Strict) | 2.57 | 38,895 | 0.328108 | 752 |
+| 100 | anonymize (Relaxed) | 2.53 | 39,470 | 0.321064 | 742 |
+| 100 | verify (Relaxed) | 2.44 | 40,933 | 0.321064 | 742 |
+| 1,000 | audit (raw) | 6.39 | 156,433 | - | 1,000 |
+| 1,000 | anonymize (Strict) | 6.37 | 157,054 | 0.105214 | 8,700 |
+| 1,000 | verify (Strict) | 6.86 | 145,859 | 0.105214 | 8,700 |
+| 1,000 | anonymize (Relaxed) | 6.32 | 158,321 | 0.111010 | 9,214 |
+| 1,000 | verify (Relaxed) | 6.78 | 147,409 | 0.111010 | 9,214 |
+| 5,000 | audit (raw) | 24.39 | 205,015 | - | 5,000 |
+| 5,000 | anonymize (Strict) | 24.87 | 201,017 | 0.047835 | 45,270 |
+| 5,000 | verify (Strict) | 26.91 | 185,785 | 0.047835 | 45,270 |
+| 5,000 | anonymize (Relaxed) | 25.24 | 198,116 | 0.044831 | 41,116 |
+| 5,000 | verify (Relaxed) | 27.29 | 183,217 | 0.044831 | 41,116 |
+
 ## MoonBit 库入口
 
 模块名为 `z2823253773-p/kanon`。核心入口为 `audit.audit`、`mondrian.anonymize`、`mondrian.verify`，以及 `io.parse_schema`、`io.parse_original_csv`、`io.decode_csv`、`io.encode_csv`。参见 [技术设计](TECH_DESIGN.md)、[PRD](PRD.md)、[路线图](ROADMAP.md) 和 [审查记录](REVIEW.md)。
