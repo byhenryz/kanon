@@ -1,1 +1,215 @@
+///|
 pub let suppression_marker : String = "__SUPPRESSED__"
+
+///|
+pub(all) enum KanonError {
+  InvalidInput(String)
+  Unsatisfiable(String)
+} derive(Eq, Debug)
+
+///|
+pub(all) enum Role {
+  DirectId
+  NumericQid(Int)
+  CategoricalQid(Hierarchy)
+  CategoricalSensitive
+  OrderedNumeric(Int)
+  Ignore
+}
+
+///|
+pub struct Schema {
+  priv roles : Map[String, Role]
+  priv has_sensitive : Bool
+}
+
+///|
+pub fn Schema::new(
+  columns : Array[(String, Role)],
+) -> Result[Schema, KanonError] {
+  let roles = Map([])
+  let mut qids = 0
+  let mut sensitive = 0
+  for entry in columns {
+    let (name, role) = entry
+    if name.is_empty() || roles.contains(name) {
+      return Err(InvalidInput("empty or duplicate schema column: " + name))
+    }
+    match role {
+      NumericQid(d) | OrderedNumeric(d) if d < 0 || d > 4 =>
+        return Err(InvalidInput("decimals out of range: " + name))
+      NumericQid(_) | CategoricalQid(_) => qids += 1
+      OrderedNumeric(_) | CategoricalSensitive => sensitive += 1
+      _ => ()
+    }
+    roles[name] = role
+  }
+  if qids == 0 || sensitive > 1 {
+    return Err(
+      InvalidInput(
+        "schema needs at least one QID and at most one sensitive column",
+      ),
+    )
+  }
+  Ok({ roles, has_sensitive: sensitive == 1 })
+}
+
+///|
+/// Resolve roles in physical column order, accepting either a full header or,
+/// when allowed, the header with all direct identifiers omitted.
+pub fn Schema::layout(
+  self : Schema,
+  header : Array[String],
+  allow_projected? : Bool = false,
+) -> Result[Array[Role], KanonError] {
+  let seen = Map([])
+  let layout = []
+  let mut ids_present = 0
+  for name in header {
+    guard self.roles.get(name) is Some(role) && !seen.contains(name) else {
+      return Err(InvalidInput("unknown or duplicate column: " + name))
+    }
+    seen[name] = ()
+    if role is DirectId {
+      ids_present += 1
+    }
+    layout.push(role)
+  }
+  if header.length() != self.roles.length() {
+    if !allow_projected || ids_present != 0 {
+      return Err(InvalidInput("missing schema columns"))
+    }
+    for name, role in self.roles {
+      if !(role is DirectId) && !seen.contains(name) {
+        return Err(InvalidInput("missing schema column: " + name))
+      }
+    }
+  }
+  Ok(layout)
+}
+
+///|
+pub struct PrivacyTarget {
+  k : Int
+  distinct_l : Int?
+  entropy_l : Double?
+  t_closeness : Double?
+  max_suppression : Int
+}
+
+///|
+pub fn PrivacyTarget::new(
+  k : Int,
+  distinct_l? : Int? = None,
+  entropy_l? : Double? = None,
+  t_closeness? : Double? = None,
+  max_suppression? : Int = 0,
+) -> PrivacyTarget {
+  { k, distinct_l, entropy_l, t_closeness, max_suppression }
+}
+
+///|
+pub fn PrivacyTarget::validate(
+  self : PrivacyTarget,
+  schema : Schema,
+) -> Result[Unit, KanonError] {
+  if self.k <= 0 || self.max_suppression < 0 {
+    return Err(
+      InvalidInput("k must be positive and suppression budget nonnegative"),
+    )
+  }
+  if self.distinct_l is Some(l) && l < 1 {
+    return Err(InvalidInput("distinct-l must be positive"))
+  }
+  if self.entropy_l is Some(l) && (!(l >= 1.0) || l - l != 0.0) {
+    return Err(InvalidInput("entropy-l must be finite and at least one"))
+  }
+  if self.t_closeness is Some(t) && !(t >= 0.0 && t <= 1.0) {
+    return Err(InvalidInput("t-closeness must be in [0,1]"))
+  }
+  if !schema.has_sensitive &&
+    (
+      self.distinct_l is Some(_) ||
+      self.entropy_l is Some(_) ||
+      self.t_closeness is Some(_)
+    ) {
+    return Err(InvalidInput("l/t targets require a sensitive column"))
+  }
+  Ok(())
+}
+
+///|
+pub(all) enum GenValue {
+  NumRange(Int64, Int64)
+  CatNode(Int)
+  Suppressed
+  Raw(String)
+} derive(Eq, Debug)
+
+///|
+pub(all) struct RawTable {
+  header : Array[String]
+  rows : Array[Array[String]]
+}
+
+///|
+pub(all) struct GenTable {
+  header : Array[String]
+  rows : Array[Array[GenValue]]
+}
+
+///|
+pub fn encode_original(
+  table : RawTable,
+  schema : Schema,
+) -> Result[GenTable, KanonError] {
+  guard schema.layout(table.header) is Ok(layout) else {
+    return Err(InvalidInput("original header must match schema"))
+  }
+  if table.rows.is_empty() {
+    return Err(InvalidInput("original table must contain data"))
+  }
+  let header = []
+  for col, role in layout {
+    if !(role is DirectId) {
+      header.push(table.header[col])
+    }
+  }
+  let rows = []
+  for i, row in table.rows {
+    if row.length() != layout.length() {
+      return Err(InvalidInput("invalid column count on original row \{i + 1}"))
+    }
+    let values = []
+    for col, role in layout {
+      let value = row[col]
+      if value.is_empty() || value == suppression_marker {
+        return Err(
+          InvalidInput("empty or reserved value on original row \{i + 1}"),
+        )
+      }
+      match role {
+        DirectId => ()
+        NumericQid(d) =>
+          match parse_fixed(value, d) {
+            Ok(n) => values.push(NumRange(n, n))
+            Err(e) => return Err(e)
+          }
+        OrderedNumeric(d) =>
+          match parse_fixed(value, d) {
+            Ok(_) => values.push(Raw(value))
+            Err(e) => return Err(e)
+          }
+        CategoricalQid(tree) =>
+          match tree.node(value) {
+            Some(node) => values.push(CatNode(node))
+            None =>
+              return Err(InvalidInput("unknown hierarchy value: " + value))
+          }
+        _ => values.push(Raw(value))
+      }
+    }
+    rows.push(values)
+  }
+  Ok({ header, rows })
+}
