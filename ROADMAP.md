@@ -1,0 +1,22 @@
+# kanon 实施路线图（ROADMAP）
+
+> 执行规范：按里程碑顺序推进，每个里程碑先写对应验收测试（红）→ 最小实现（绿）→ 更新本表“状态与证据”→ `git commit`。接手方直接从首个非“已完成”行继续。
+
+| 里程碑 | 前置依赖 | 任务与产出 | PRD 验收项 | 验证方式 | 状态与证据 |
+| :--- | :--- | :--- | :---: | :--- | :--- |
+| **M0 工程初始化** | Gate 0 通过；确认仓库命名 | `moon new` 初始化模块，独立 `git init -b main`，建立 `src/model`、`src/audit`、`src/mondrian`、`src/io`、`src/cmd/main` 骨架与公开 GitHub 仓 | — | `moon check && moon test` + `moon build --target native` | 已完成。标记测试先红后绿；默认 `moon check && moon test` 通过。Native、JS、Wasm-GC 各 1/1，显式 `--deny-warn` 检查和测试通过；Native CLI 骨架构建通过。独立 `main` 与公开仓库已建立。 |
+| **M1 Schema、层级树与定点模型** | M0 | 实现 `Schema`、`Hierarchy`（无环/单根校验、叶计数、LCA、祖先判定）、定点数值解析与 `GenValue` 模型 | R4 | `moon test`（覆盖环状层级、未知分类值、定点溢出、LCA 与祖先关系） | 待做 |
+| **M2 精确隐私审计与信息损失引擎** | M1 | 实现 `audit`（等价类聚合、$k$、distinct $l$、entropy $l$、分类/有序数值 EMD $t$-closeness、NCP、DM 与违规定位） | R1, R3 | `moon test`（覆盖经典医疗表违规定位、精确解析解对拍 $< 10^{-12}$、边界空/单值情形） | 待做 |
+| **M3 Mondrian 泛化、独立核验与性质测试** | M2 | 实现 Strict/Relaxed Mondrian 多维切分、抑制上限处理与独立 `verify`；编写 300 组固定种子随机混合表性质测试与篡改拒绝测试 | R2, R3, R4, R5 | `moon test` 全绿（Native / JS / Wasm-GC 三端全通过；300 随机表 100% 过独立 `verify`） | 待做 |
+| **M4 CSV/JSON IO、Native CLI、Python 对拍与文档** | M3 | 实现 `src/io`、`src/cmd/main`（`audit`/`anonymize`/`verify` + `file_io.c`）、4 组 `examples/`、`scripts/oracle_kanon.py`（30 组 `50×5`–`500×8` 大表对拍）与 `README.md` | R6 | `moon check && moon test`（三端）+ `moon build --target native` + `python3 scripts/oracle_kanon.py` 全通过 | 待做 |
+
+## 下一步及阻塞项
+
+- **当前第一步**：Gate 0 已放行，接续 M1。
+- **阻塞项**：无。`scripts/oracle_kanon.py` 仅使用 Python 标准库（零第三方 Python 包依赖！），任何环境均可直接运行。
+
+## 最终交付物及复现入口
+
+- 纯 MoonBit 核心库（`moon check && moon test` 在 Native / JS / Wasm-GC 零外部依赖一键验证）
+- Native CLI 与 `examples/` 下的医疗风险表、混合层级脱敏表、$t$-closeness 样例与抑制样例
+- 独立 Python 审计与核验对拍脚本（`scripts/oracle_kanon.py`）
