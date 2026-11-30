@@ -1,78 +1,42 @@
-# kanon 技术方案与架构（TECH_DESIGN）
+# kanon 技术方案与架构
 
-## 1. 技术选型与总体原则
+冻结的 [PRD](PRD.md) 定义 R1–R6 和外部行为。
 
-- **语言与运行目标**：4 个核心库包（`src/model`、`src/audit`、`src/mondrian`、`src/io`）100% 纯 MoonBit，仅依赖 `moonbitlang/core`，在 Native / JS / Wasm-GC 三端编译与测试；`src/cmd/main` 设为 `supported_targets = "native"`，仅含极小 C 文件读写桩 `file_io.c`（复用 `tabround` 验证过的零外部依赖模式）。
-- **精确数值与确定性**：数值 QID 内部按指定 `decimals ∈ 0..4` 缩放为精确 `Int64` 定点数（避免 `30.1 + 0.2` 边界误差）；所有等价类排序、维度选择与切分平局均按固定列/行索引打破，保证三端输出逐字节一致。
+## 包与数据流
 
-## 2. 包职责与数据流
+| 包 | 职责 | 目标 |
+| --- | --- | --- |
+| `src/model` | 校验 Schema、层级、目标和原始表。提供定点数、角色与泛化值。 | Native、JS、Wasm-GC |
+| `src/audit` | 按规范的 QID 元组聚类，计算隐私指标与信息损失。提供单分区指标供切分使用。 | Native、JS、Wasm-GC |
+| `src/mondrian` | 寻找最少抑制行数，执行 Strict 或 Relaxed 泛化，逐行独立核验候选。 | Native、JS、Wasm-GC |
+| `src/io` | M4 实现 Schema JSON、CSV 及报告文本。 | Native、JS、Wasm-GC |
+| `src/cmd/main` | Native 程序骨架。M4 接入三个命令和极小的 C 文件读写桩。 | Native |
 
-```text
-CSV + Schema JSON
-   │
-   ▼
-[io] 零依赖 CSV 读写 + 极简 Schema JSON 解析 + 报告格式化
-   │
-   ▼
-[model] Schema/Hierarchy 校验（无环、单根、叶计数预计算）+ 定点数值 QID + GenValue/Table 模型
-   │
-   ├──► [audit] 精确等价类聚合 + (k, distinct-l, entropy-l, 分类/有序 EMD t, NCP, DM)
-   │       ▲
-   ▼       │（复用于候选切分判定与独立 verify）
-[mondrian] Strict/Relaxed Mondrian 多维切分 + 抑制策略 + 独立 verify()
-   │
-   ▼
-[cmd/main] 薄 Native CLI（audit / anonymize / verify，退出码 0/1/2）
-```
+模块名为 `z2823253773-p/kanon`。四个核心包纯 MoonBit，仅使用工具链自带的 `moonbitlang/core`。调用方构造 `Schema`、`RawTable` 和 `PrivacyTarget` 后，可向 `anonymize` 提交原表，或把原表和任意候选 `GenTable` 一并交给 `verify`。独立审计接受类型化的 `GenTable`。原表调用方可先用 `model.encode_original` 将原表编码为去除直接标识符的类型化表。
 
-### 各包核心设计要点
-1. `src/model`
-   - `Hierarchy`：存节点数组、`parent: Array[Int]`、预计算每个节点的 `depth` 和覆盖叶节点数 `leaf_count`，并提供 `is_ancestor(anc, node)` 与 `lca(nodes)`（最小公共祖先，线性预处理，查询 $O(\text{depth})$）。
-   - `GenValue`：`NumRange(Int64, Int64)` | `CatNode(Int)` | `Suppressed` | `Raw(String)`。
-   - 数值解析复用精确十进制到 `Int64` 缩放函数（受检溢出），`NumRange(v, v)` 格式化为 `"v"`，否则格式化为 `"[lo, hi]"`。
-2. `src/audit`
-   - 给定表（原始值或已泛化 `GenValue` 矩阵）与 `Schema`：
-     - 识别抑制行（所有 QID 均为 `Suppressed`；若一行部分 QID 抑制部分未抑制则判定为非法泛化）；
-     - 将非抑制行按所有 QID 列的规范字符串键分组为等价类（保持键字典序排序，类内行号升序）；
-     - 一次遍历计算 `actual_k`、`actual_distinct_l`、`actual_entropy_l`、`actual_t_closeness`、违规等价类列表、`ncp` 与 `dm`。
-   - **有序数值 EMD $t$-closeness**：全局收集所有非抑制行的敏感属性排序唯一值 `u_0 < u_1 < ... < u_{m-1}`，记录全局概率分布 $Q$；对每个等价类 $E$ 构造分布 $P$，累加前缀差 `prefix += p[i] - q[i]` 并累加 `abs(prefix)`，最后除以 `(m - 1)`，时间复杂度 $O(m)$，公式精确无近似。
-3. `src/mondrian`
-   - **递归分区**：维护当前分区内的原始行索引数组 `indices: Array[Int]`，以及每个分类 QID 当前所处的层级节点（初始为根 `*`）与每个数值 QID 的当前覆盖范围：
-     - 若 `indices.length() < 2 * target.k`，当前分区无法再一分为二，直接封箱为一个等价类（数值 QID 取组内 `[min, max]`，分类 QID 取组内所有值的最小公共祖先 `lca`）；
-     - 否则按所有 QID 的归一化跨度降序（数值：`(max - min) / global_span`；分类：`(leaf_count(lca) - 1) / (total_leaves - 1)`，平局按列索引升序）逐个尝试切分：
-       - **数值 QID 切分**：按该列值升序（平局按原始行号）排序；
-         - `Strict`：找中位值 `med`，将 `<= med` 放左、`> med` 放右（若全归左则尝试 `< med` 与 `>= med`），确保左右非空且数值区间严格不相交；
-         - `Relaxed`：直接在中间索引 `len / 2` 处切分；
-       - **分类 QID 切分**：找到当前 `lca` 的直接子节点，将组内记录按其所属直接子节点分桶；若某桶不满足约束，按确定性顺序（桶规模升序）将小桶合并回保留桶，至少保留 2 个合法桶才算有效切分；
-       - **约束校验**：所有子分区必须同时满足 `k`、`distinct_l`、`entropy_l` 和 `t_closeness`（均复用 `audit` 的单分区核验函数，保证定义 100% 同源！）；
-       - 找到第一个合法切分维度即递归各子分区；若所有维度均无合法切分，则将当前分区整体封箱。
-   - **抑制兜底**：若整表初始就不满足 $(k, l, t)$（或存在无法被吸收的小离群组）且 `max_suppression > 0`：
-     - 当整表总行数 `< k` 且 `n <= max_suppression`（或按离群度移除最多 `max_suppression` 行使剩余行满足全局前置条件），明确记录抑制行索引；若无法在 `max_suppression` 内满足则直接返回 `Err(Unsatisfiable(reason))`。
-   - **独立核验器 `verify`**：
-     - 仅接收原始 `Table`、脱敏 `GenTable`、`Schema` 和 `PrivacyTarget`；
-     - 逐行验证行数、列集合（`direct_id` 已移除）、每条非抑制记录的数值原值 $\in [lo, hi]$、分类原值为输出节点后代、敏感属性和忽略列原值不变；
-     - 验证抑制行总数 $\le$ `max_suppression`；
-     - 调用 `audit` 独立验证脱敏表满足全部 $(k, l, t)$ 目标。
-4. `src/io`
-   - CSV 读写（支持 LF/CRLF、表头校验、拒绝引号/空行/空值/缺列）；
-   - Schema JSON 解析（利用 `moonbitlang/core/json` 解析，零外部包依赖！）；
-   - 泛化区间解析（`"[20, 29]"` / `"25"` / `"*"`）与审计/摘要文本格式化。
-5. `src/cmd/main`
-   - 薄 Native CLI：`kanon audit`、`kanon anonymize`、`kanon verify`，退出码 `0/1/2`，同文件读写保护，失败不写 `--out`。
+## 模型与审计
 
-## 3. 关键接口约定
+- `Hierarchy` 以根为起点遍历显式父表。根可达性同时检查断开的环，再倒序计算叶子数量。LCA 沿父链对齐深度后向上查找。分类根 `*` 是正常节点。
+- 数值 QID 以 `Int64` 保存精确缩放后的整数。解析时用受检的 `UInt64` 幅值接纳两个有符号极值。跨度先按无符号减法精确求差，再转换为浮点数计算比值。
+- `GenValue` 的 QID 单元格为 `NumRange` 或 `CatNode`。敏感列与忽略列保留原文本。抑制行所有保留单元格均为 `Suppressed`，行位置保持原样。完整表头和去除全部直接标识符的表头均可提交独立审计。
+- 审计按物理列顺序构造 QID 规范字符串元组，逐列对键排序。报告含 1 起始违规行号、触发项、全抑制与超预算状态、最小类规模、最小 distinct 与 effective entropy，以及最大 EMD。
+- 敏感分布的参照为全体留存行。分类 EMD 为总变差，数值 EMD 按排序唯一值的秩累积前缀差。概率差先以整数交叉相乘，避免同分布的消去误差。熵约束在对数空间判断，报告返回其指数。熵与 EMD 判断均使用 PRD 的 `10^-12` 容差。
+- 独立审计返回整数 DM。核验和泛化报告还以全体原表行的数值跨度及声明的分类树计算 NCP。每个抑制行的各 QID 贡献均为 1。
+
+## 分区与核验
+
+1. 先检验原表能否作为单类。必要时，逐步从当前最大敏感桶抑制一行。桶同频按规范敏感值排序，桶内按原行号升序。首次可行时固定留存集合，按该集合重建参照分布。预算内找不到合规非空集合时返回 `Unsatisfiable`。
+2. 每个分区先计算 QID 的最小覆盖范围或 LCA。按归一化跨度降序试切，跨度相同按列序。Strict 把同一中位值放在同一侧。Relaxed 按排序中点分开，数值相同按原始行号。
+3. 分类沿当前 LCA 的直属子节点分桶。桶按行数、节点名、最早行号排序。无法独立合规的桶和位于 LCA 的行组成待合并集合。该集合能独立合规时可以成为子组，否则依次尝试并入一个合法桶。只有形成至少两个合规子组时才切分。
+4. 子组共用留存参照分布。所有维度都无法切分时，以当前分区的最小数值区间和分类 LCA 封箱。结果写回原行位置。工作栈处理递归分区。
+5. 核验只依据原表、候选表、Schema 和目标。先校验候选行数、列投影、抑制标记、数值区间的包含和原域边界、分类祖先与保留文本，再按实际候选键重做审计和损失计算。
+
+## 库入口
 
 ```moonbit
 pub fn audit(table : GenTable, schema : Schema, target : PrivacyTarget) -> Result[AuditReport, KanonError]
 pub fn anonymize(table : RawTable, schema : Schema, target : PrivacyTarget, mode : PartitionMode) -> Result[AnonymizeResult, KanonError]
-pub fn verify(original : RawTable, anonymized : GenTable, schema : Schema, target : PrivacyTarget) -> Result[AuditReport, VerifyError]
+pub fn verify(original : RawTable, candidate : GenTable, schema : Schema, target : PrivacyTarget) -> Result[AuditReport, VerifyError]
 ```
 
-## 4. 关键技术取舍
-
-- **取舍 1：使用 `moonbitlang/core/json` 解析 Schema 与层级树**
-  - 理由：标准库自带稳定 JSON 解析器，无需自己手写 DSL 或引入外部依赖，且可读性、可测试性最好。
-- **取舍 2：Mondrian 同时支持数值区间 + 分类层级树，但不做指数级 Incognito 格点穷举**
-  - 理由：Mondrian 是数据隐私领域最经典、速度最快的多维泛化算法（$O(N \log N)$），500 行大表毫秒级收敛，同时分类层级 LCA 与数值中位数切分能在一套框架里统一处理。
-- **取舍 3：审计与切分共享同一套 $(k, l, t)$ 单分区判定函数，但 `verify` 完全独立于 `mondrian` 切分逻辑**
-  - 理由：避免切分和审计口径不一致，同时确保 `verify` 能够审查任意第三方生成的脱敏 CSV。
+M4 通过标准库 JSON 解析 Schema，并按 PRD 实现 CSV 区间引号、CLI 退出码、同文件保护和原子输出。

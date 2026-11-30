@@ -18,13 +18,19 @@
 - **MoonBit 仓库包名**：`z2823253773-p/kanon`。Gate 0 复核的公开 API 快照含 4,144 个模块，详情见 REVIEW.md。
 - **默认切分模式**：`anonymize` 默认使用 `Strict` Mondrian（区间互不重叠，更易读），通过 `--relaxed` 切换到 `Relaxed` 模式。
 
-## 运行与复现步骤（M4 交付时补齐实测命令）
+## Gate 1 核心库复现
 
 ```bash
 moon check
 moon test
-moon build --target native
+for backend in native js wasm-gc; do
+  moon check --target "$backend" --deny-warn
+  moon test --target "$backend" --deny-warn
+done
+moon build --target native --deny-warn
 ```
+
+核心库入口为 `audit.audit`、`mondrian.anonymize` 和 `mondrian.verify`。当前 Native 可执行文件是 M0 骨架。CSV 与 Schema JSON、三个 CLI 命令和 30 组 Python 对拍由 M4 交付。
 
 ## 文档入口
 

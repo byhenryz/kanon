@@ -113,8 +113,9 @@ pub fn audit(
       None => groups[key] = [row]
     }
   }
-  guard sensitive_values(table, roles, retained) is Ok(sensitive) else {
-    return Err(InvalidInput("invalid sensitive value"))
+  let sensitive = match sensitive_values(table, roles, retained) {
+    Ok(values) => values
+    Err(error) => return Err(error)
   }
   let reference = Reference::new(sensitive, retained)
   let keys = []
