@@ -374,6 +374,7 @@ def examples_and_errors(binary, folder):
     malformed_candidates(binary, folder, source, output, options)
     publication_errors(binary, folder, source, schema)
     broken_console_pipes(binary, folder, source, output, options)
+    no_sensitive_cli(binary, folder)
     print("CLI fixtures: medical, mixed, t-closeness and suppression passed.")
     print("CLI failure cases: status codes, quote syntax, invalid candidates, path aliases, atomic output and broken pipes passed.")
 
@@ -525,6 +526,32 @@ def broken_console_pipes(binary, folder, source, candidate, options):
     write_csv(rejected, header, rows)
     run(binary, "verify", source, rejected, *options, code=1)
     run_with_broken_pipe(("verify", source, rejected, *options), "stderr")
+
+
+def no_sensitive_cli(binary, folder):
+    source = folder / "unicode.csv"
+    source.write_bytes("编号,年龄,备注\r\n1,20,甲\r\n2,21,乙".encode("utf-8"))
+    schema = folder / "unicode-schema.json"
+    schema.write_text(json.dumps({"columns": [
+        {"name": "编号", "role": "direct_id"},
+        {"name": "年龄", "role": "numeric_qid", "decimals": 0},
+        {"name": "备注", "role": "ignore"},
+    ]}), encoding="utf-8")
+    options = arguments(schema, {"--k": 2})
+    output = folder / "unicode-output.csv"
+    report = json.loads(run(binary, "anonymize", source, *options, "--out", output))
+    assert output.read_bytes() == '年龄,备注\n"[20,21]",甲\n"[20,21]",乙\n'.encode("utf-8")
+    assert report["ncp"] == 1.0 and report["dm"] == 4
+    assert json.loads(run(binary, "verify", source, output, *options)) == report
+    audited = json.loads(run(binary, "audit", output, *options))
+    assert audited["compliant"] is True and audited["actual_k"] == 2 and audited["dm"] == 4
+    for field in ("ncp", "actual_distinct_l", "actual_entropy_l", "actual_t_closeness"):
+        assert audited[field] is None, (field, audited)
+    # The escaped and literal keys must collide even at the document root.
+    duplicate = schema.read_text(encoding="utf-8").replace("{", r'{"col\u0075mns":[],', 1)
+    schema.write_text(duplicate, encoding="utf-8")
+    run(binary, "audit", output, *options, code=2)
+    print("CLI adversarial fixtures: Unicode/CRLF, absent sensitive metrics and duplicate schema keys passed.")
 
 
 def limit_output_size():

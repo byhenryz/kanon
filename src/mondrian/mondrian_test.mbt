@@ -306,3 +306,24 @@ test "R4 suppression uses canonical sensitive value and original row order for t
   assert_eq(result.table.rows[1], [Suppressed, Suppressed])
   assert_eq(result.table.rows[3], [NumRange(0L, 0L), Raw("002")])
 }
+
+///|
+test "Unicode QIDs and headers round trip from newline-less CRLF to LF without a sensitive column" {
+  let document =
+    #|{"columns":[{"name":"编号","role":"direct_id"},{"name":"年龄","role":"numeric_qid","decimals":0},{"name":"地区","role":"categorical_qid","parent":{"*":null,"东区":"*","西区":"*"}},{"name":"备注","role":"ignore"}]}
+  let schema = @io.parse_schema(document).unwrap()
+  let text = "编号,年龄,地区,备注\r\n1,20,东区,甲\r\n2,21,东区,乙\r\n3,40,西区,丙\r\n4,41,西区,丁"
+  let original = @io.parse_original_csv(text).unwrap()
+  let target = @model.PrivacyTarget::new(2)
+  let result = @mondrian.anonymize(original, schema, target, Strict).unwrap()
+  let canonical = @io.encode_csv(result.table, schema).unwrap()
+  let expected = "年龄,地区,备注\n\"[20,21]\",东区,甲\n\"[20,21]\",东区,乙\n\"[40,41]\",西区,丙\n\"[40,41]\",西区,丁\n"
+  assert_eq(@utf8.encode(canonical), @utf8.encode(expected))
+  let table = @io.decode_csv(canonical, schema).unwrap()
+  let verified = @mondrian.verify(original, table, schema, target).unwrap()
+  let audited = @audit.audit(table, schema, target).unwrap()
+  assert_true(verified.compliant && audited.compliant)
+  assert_eq(verified.dm, audited.dm)
+  assert_eq(verified.ncp, Some(1.0 / 42.0))
+  assert_eq(audited.ncp, None)
+}

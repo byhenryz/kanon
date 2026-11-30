@@ -88,3 +88,21 @@ test "reports expose exact integer counts, nullable metrics and structured viola
   )
   assert_true(@io.format_report(report).contains("compliant=false"))
 }
+
+///|
+test "Schema duplicate keys are detected after Unicode unescaping within each object" {
+  let first =
+    #|{"name":"年龄","role":"numeric_qid","decimals":0}
+  let second =
+    #|{"name":"地区","role":"categorical_qid","parent":{"*":null,"东区":"*"}}
+  let valid = "{\"columns\":[" + first + "," + second + "]}"
+  assert_true(@io.parse_schema(valid) is Ok(_))
+  let duplicate_root =
+    #|{"columns":[],"col\u0075mns":[
+  assert_true(
+    @io.parse_schema(duplicate_root + first + "," + second + "]}") is Err(_),
+  )
+  let duplicate_node =
+    #|{"columns":[{"name":"地区","role":"categorical_qid","parent":{"*":null,"东区":"*","\u4e1c区":"*"}}]}
+  assert_true(@io.parse_schema(duplicate_node) is Err(_))
+}

@@ -214,3 +214,39 @@ test "R2 loss handles full signed range and suppressed rows" {
   let domains = @audit.numeric_domains(original, roles)
   assert_true((@audit.ncp(candidate, roles, domains) - 0.875).abs() < 1.0e-12)
 }
+
+///|
+test "Audit of a projected table with no sensitive column reports absent metrics" {
+  let schema = @model.Schema::new([
+    ("编号", DirectId),
+    ("年龄", NumericQid(0)),
+    ("备注", Ignore),
+  ]).unwrap()
+  let table : @model.GenTable = {
+    header: ["年龄", "备注"],
+    rows: [
+      [NumRange(20L, 21L), Raw("甲")],
+      [NumRange(20L, 21L), Raw("乙")],
+      [NumRange(40L, 41L), Raw("丙")],
+      [NumRange(40L, 41L), Raw("丁")],
+    ],
+  }
+  let target = @model.PrivacyTarget::new(2)
+  let report = @audit.audit(table, schema, target).unwrap()
+  assert_true(report.compliant)
+  assert_eq(report.actual_k, Some(2))
+  assert_eq(report.dm, 8L)
+  assert_eq(report.violations.length(), 0)
+  assert_eq(report.actual_distinct_l, None)
+  assert_eq(report.actual_entropy_l, None)
+  assert_eq(report.actual_t_closeness, None)
+  assert_eq(report.ncp, None)
+  assert_true(
+    @audit.audit(
+      table,
+      schema,
+      @model.PrivacyTarget::new(2, distinct_l=Some(1)),
+    )
+    is Err(InvalidInput(_)),
+  )
+}
