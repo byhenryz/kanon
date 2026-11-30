@@ -1,3 +1,18 @@
+import {
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+  "moonbitlang/core/ref",
+  "moonbitlang/core/string",
+  "z2823253773-p/kanon/audit",
+  "z2823253773-p/kanon/io",
+  "z2823253773-p/kanon/model",
+  "z2823253773-p/kanon/mondrian",
+}
+
 supported_targets = "native"
 
-options("is-main": true)
+pkgtype(kind: "executable")
+
+options(
+  "native-stub": [ "file_io.c" ],
+)

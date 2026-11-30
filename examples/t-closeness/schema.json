@@ -1,0 +1,14 @@
+{
+  "columns": [
+    {
+      "name": "q",
+      "role": "numeric_qid",
+      "decimals": 0
+    },
+    {
+      "name": "s",
+      "role": "ordered_numeric",
+      "decimals": 0
+    }
+  ]
+}

@@ -9,8 +9,8 @@
 | `src/model` | 校验 Schema、层级、目标和原始表。提供定点数、角色与泛化值。 | Native、JS、Wasm-GC |
 | `src/audit` | 按规范的 QID 元组聚类，计算隐私指标与信息损失。提供单分区指标供切分使用。 | Native、JS、Wasm-GC |
 | `src/mondrian` | 寻找最少抑制行数，执行 Strict 或 Relaxed 泛化，逐行独立核验候选。 | Native、JS、Wasm-GC |
-| `src/io` | M4 实现 Schema JSON、CSV 及报告文本。 | Native、JS、Wasm-GC |
-| `src/cmd/main` | Native 程序骨架。M4 接入三个命令和极小的 C 文件读写桩。 | Native |
+| `src/io` | 标准库 JSON Schema、规范 CSV 和文本/JSON 报告。 | Native、JS、Wasm-GC |
+| `src/cmd/main` | 参数与退出码映射，C 桩读取文件并原子发布输出。 | Native |
 
 模块名为 `z2823253773-p/kanon`。四个核心包纯 MoonBit，仅使用工具链自带的 `moonbitlang/core`。调用方构造 `Schema`、`RawTable` 和 `PrivacyTarget` 后，可向 `anonymize` 提交原表，或把原表和任意候选 `GenTable` 一并交给 `verify`。独立审计接受类型化的 `GenTable`。原表调用方可先用 `model.encode_original` 将原表编码为去除直接标识符的类型化表。
 
@@ -39,4 +39,8 @@ pub fn anonymize(table : RawTable, schema : Schema, target : PrivacyTarget, mode
 pub fn verify(original : RawTable, candidate : GenTable, schema : Schema, target : PrivacyTarget) -> Result[AuditReport, VerifyError]
 ```
 
-M4 通过标准库 JSON 解析 Schema，并按 PRD 实现 CSV 区间引号、CLI 退出码、同文件保护和原子输出。
+## IO 与 Native CLI
+
+`io` 分开识别 CSV 语法和类型化单元格内容。前者检查表头与行宽、引号和换行，后者按 Schema 解析定点区间与分类层级。候选内容非法时 `verify` 返回 1。CSV 语法、原表、参数、Schema 或文件错误返回 2。报告中 DM 作为十进制整数输出，缺失指标使用 JSON `null`。
+
+Native CLI 由 MoonBit 执行参数校验、三种操作和格式化。POSIX C 文件桩用设备号与 inode 检测原始 CSV 和 Schema 的路径别名，在目标同目录写入临时文件，完整写入并同步后通过 `rename` 一次发布。发布前再次核对目标路径，失败时清理临时文件。

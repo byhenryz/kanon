@@ -1,0 +1,30 @@
+{
+  "columns": [
+    {
+      "name": "id",
+      "role": "direct_id"
+    },
+    {
+      "name": "q",
+      "role": "numeric_qid",
+      "decimals": 0
+    },
+    {
+      "name": "cat",
+      "role": "categorical_qid",
+      "parent": {
+        "*": null,
+        "east": "*",
+        "west": "*"
+      }
+    },
+    {
+      "name": "s",
+      "role": "categorical_sensitive"
+    },
+    {
+      "name": "note",
+      "role": "ignore"
+    }
+  ]
+}

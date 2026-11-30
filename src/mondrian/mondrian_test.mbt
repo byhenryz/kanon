@@ -25,27 +25,6 @@ fn mixed_schema(
   ]).unwrap()
 }
 
-// The two R2 fixtures contain only plain text and integral ranges.
-// This test formatter pins the future CLI's canonical byte representation.
-
-///|
-fn fixture_csv(table : @model.GenTable, tree : @model.Hierarchy) -> String {
-  let lines = [table.header.join(",")]
-  for row in table.rows {
-    let fields = row.map(value => {
-      match value {
-        NumRange(lo, hi) if lo == hi => lo.to_string()
-        NumRange(lo, hi) => "\"[\{lo},\{hi}]\""
-        CatNode(node) => tree.name(node).unwrap()
-        Raw(text) => text
-        Suppressed => @model.suppression_marker
-      }
-    })
-    lines.push(fields.join(","))
-  }
-  lines.join("\n") + "\n"
-}
-
 ///|
 test "R2 mixed hierarchies and midpoint ties produce canonical per-mode bytes" {
   let tree = hierarchy()
@@ -76,20 +55,22 @@ test "R2 mixed hierarchies and midpoint ties produce canonical per-mode bytes" {
   }
   for mode in [@mondrian.Strict, @mondrian.Relaxed] {
     let result = @mondrian.anonymize(mixed, schema, target, mode).unwrap()
-    assert_eq(
-      fixture_csv(result.table, tree),
-      "q,cat,s,note\n\"[0,2]\",east,A,r1\n\"[0,3]\",west,A,r2\n\"[0,2]\",east,A,r3\n\"[0,3]\",west,B,r4\n\"[0,2]\",east,B,r5\n\"[0,3]\",west,B,r6\n",
-    )
-    let checked = @mondrian.verify(mixed, result.table, schema, target).unwrap()
+    let csv = @io.encode_csv(result.table, schema).unwrap()
+    let expected = "q,cat,s,note\n\"[0,2]\",east,A,r1\n\"[0,3]\",west,A,r2\n\"[0,2]\",east,A,r3\n\"[0,3]\",west,B,r4\n\"[0,2]\",east,B,r5\n\"[0,3]\",west,B,r6\n"
+    assert_eq(@utf8.encode(csv), @utf8.encode(expected))
+    let decoded = @io.decode_csv(csv, schema).unwrap()
+    let checked = @mondrian.verify(mixed, decoded, schema, target).unwrap()
     assert_true((checked.ncp.unwrap() - 7.0 / 12.0).abs() < 1.0e-12)
     assert_eq(checked.dm, 18L)
     let result = @mondrian.anonymize(ties, schema, target, mode).unwrap()
-    let checked = @mondrian.verify(ties, result.table, schema, target).unwrap()
+    let csv = @io.encode_csv(result.table, schema).unwrap()
+    let decoded = @io.decode_csv(csv, schema).unwrap()
+    let checked = @mondrian.verify(ties, decoded, schema, target).unwrap()
     let strict = mode is Strict
     let left = if strict { "\"[0,2]\"" } else { "\"[0,1]\"" }
     let right = if strict { left } else { "\"[1,2]\"" }
     let expected = "q,cat,s,note\n\{left},a,A,r1\n\{left},a,B,r2\n\{left},a,A,r3\n\{right},a,B,r4\n\{right},a,A,r5\n\{right},a,B,r6\n"
-    assert_eq(fixture_csv(result.table, tree), expected)
+    assert_eq(@utf8.encode(csv), @utf8.encode(expected))
     assert_true(
       (checked.ncp.unwrap() - (if strict { 0.5 } else { 0.25 })).abs() < 1.0e-12,
     )

@@ -1,0 +1,7 @@
+id,q,cat,s,note
+1,0,a,A,r1
+2,0,c,A,r2
+3,1,b,A,r3
+4,1,d,B,r4
+5,2,east,B,r5
+6,3,west,B,r6

@@ -1,0 +1,27 @@
+{
+  "columns": [
+    {
+      "name": "age",
+      "role": "numeric_qid",
+      "decimals": 0
+    },
+    {
+      "name": "zip",
+      "role": "numeric_qid",
+      "decimals": 0
+    },
+    {
+      "name": "gender",
+      "role": "categorical_qid",
+      "parent": {
+        "*": null,
+        "F": "*",
+        "M": "*"
+      }
+    },
+    {
+      "name": "illness",
+      "role": "categorical_sensitive"
+    }
+  ]
+}
