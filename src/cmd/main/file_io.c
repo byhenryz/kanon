@@ -85,8 +85,19 @@ int32_t kanon_check_destination(moonbit_bytes_t out_bytes, moonbit_bytes_t origi
   return status;
 }
 
+MOONBIT_FFI_EXPORT
+int32_t kanon_console(moonbit_bytes_t data, int32_t to_stderr) {
+#ifdef SIGPIPE
+  if (signal(SIGPIPE, SIG_IGN) == SIG_ERR) return 0;
+#endif
+  FILE *stream = to_stderr ? stderr : stdout;
+  size_t length = (size_t)Moonbit_array_length(data);
+  return fwrite(data, 1, length, stream) == length && fflush(stream) == 0;
+}
+
+/* As in check_destination, plus -2 when the report could not be written. */
 static int publish_csv(const char *out, const char *original, const char *schema,
-                       moonbit_bytes_t data) {
+                       moonbit_bytes_t data, moonbit_bytes_t report) {
   int status = check_destination(out, original, schema);
   if (status != 1) return status;
 
@@ -112,7 +123,10 @@ static int publish_csv(const char *out, const char *original, const char *schema
     offset += (size_t)count;
   }
   int synced = offset == length && fsync(fd) == 0;
-  status = close(fd) == 0 && synced ? check_destination(out, original, schema) : 0;
+  status = close(fd) == 0 && synced ? 1 : 0;
+  /* Report before replacing the destination so EPIPE leaves it untouched. */
+  if (status == 1 && !kanon_console(report, 0)) status = -2;
+  if (status == 1) status = check_destination(out, original, schema);
   if (status == 1 && rename(temp, out) != 0) status = 0;
   if (status != 1) unlink(temp);
   free(temp);
@@ -121,23 +135,16 @@ static int publish_csv(const char *out, const char *original, const char *schema
 
 MOONBIT_FFI_EXPORT
 int32_t kanon_publish(moonbit_bytes_t out_bytes, moonbit_bytes_t original_bytes,
-                      moonbit_bytes_t schema_bytes, moonbit_bytes_t data) {
+                      moonbit_bytes_t schema_bytes, moonbit_bytes_t data,
+                      moonbit_bytes_t report) {
   char *out = path_string(out_bytes);
   char *original = path_string(original_bytes);
   char *schema = path_string(schema_bytes);
-  int status = publish_csv(out, original, schema, data);
+  int status = publish_csv(out, original, schema, data, report);
   free(out);
   free(original);
   free(schema);
   return status;
-}
-
-MOONBIT_FFI_EXPORT
-int32_t kanon_console(moonbit_bytes_t data, int32_t to_stderr) {
-  signal(SIGPIPE, SIG_IGN);
-  FILE *stream = to_stderr ? stderr : stdout;
-  size_t length = (size_t)Moonbit_array_length(data);
-  return fwrite(data, 1, length, stream) == length && fflush(stream) == 0;
 }
 
 MOONBIT_FFI_EXPORT

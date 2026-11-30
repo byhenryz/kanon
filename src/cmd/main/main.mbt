@@ -7,8 +7,11 @@ fn main {
       2
     }
     Rejected(message) => {
-      write_console("rejected: " + message + "\n", stderr=true) |> ignore
-      1
+      if write_console("rejected: " + message + "\n", stderr=true) {
+        1
+      } else {
+        2
+      }
     }
   }
   if code != 0 {
@@ -68,9 +71,7 @@ fn run(args : Array[String]) -> Int raise CliFailure {
         Err(error) => raise InputError(error.message())
       }
       let report = @io.format_report(result.report, json=cmd.json)
-      publish(path, cmd.input, cmd.schema_path, csv)
-      // The file is committed. A disconnected report consumer cannot undo it.
-      write_console(report) |> ignore
+      publish(path, cmd.input, cmd.schema_path, csv, report)
       0
     }
   }

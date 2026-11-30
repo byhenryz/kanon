@@ -8,6 +8,7 @@ from decimal import Decimal
 from fractions import Fraction
 import json
 import math
+import os
 from pathlib import Path
 import random
 import re
@@ -372,8 +373,9 @@ def examples_and_errors(binary, folder):
 
     malformed_candidates(binary, folder, source, output, options)
     publication_errors(binary, folder, source, schema)
+    broken_console_pipes(binary, folder, source, output, options)
     print("CLI fixtures: medical, mixed, t-closeness and suppression passed.")
-    print("CLI failure cases: status codes, quote syntax, invalid candidates, path aliases and atomic output passed.")
+    print("CLI failure cases: status codes, quote syntax, invalid candidates, path aliases, atomic output and broken pipes passed.")
 
 
 def malformed_candidates(binary, folder, source, valid, options):
@@ -487,6 +489,42 @@ def publication_errors(binary, folder, sample, sample_schema):
         ["bogus", source, *options],
     ]:
         run(binary, *args, code=2)
+
+
+def broken_console_pipes(binary, folder, source, candidate, options):
+    def run_with_broken_pipe(args, stream):
+        read_end, write_end = os.pipe()
+        os.close(read_end)
+        streams = {"stdout": subprocess.PIPE, "stderr": subprocess.PIPE}
+        streams[stream] = write_end
+        try:
+            result = subprocess.run(
+                [str(binary), *map(str, args)], **streams, text=True,
+                encoding="utf-8", timeout=30, restore_signals=True,
+            )
+        finally:
+            os.close(write_end)
+        assert result.returncode == 2, (args, stream, result.returncode, result.stderr)
+        if stream == "stdout":
+            assert "cannot write report to stdout" in result.stderr, result.stderr
+
+    run_with_broken_pipe(("audit", candidate, *options), "stdout")
+    run_with_broken_pipe(("verify", source, candidate, *options), "stdout")
+    for path in (folder / "broken-new.csv", folder / "broken-existing.csv"):
+        previous = b"keep the existing output\n" if path.name == "broken-existing.csv" else None
+        if previous is not None:
+            path.write_bytes(previous)
+        run_with_broken_pipe(("anonymize", source, *options, "--out", path), "stdout")
+        assert (path.read_bytes() if path.exists() else None) == previous
+        assert not list(folder.glob(".kanon-*"))
+
+    # Force the rejection diagnostic to stderr, with a usable stdout.
+    rejected = folder / "broken-stderr.csv"
+    header, rows = read_csv(candidate)
+    rows[0][-1] = "changed"
+    write_csv(rejected, header, rows)
+    run(binary, "verify", source, rejected, *options, code=1)
+    run_with_broken_pipe(("verify", source, rejected, *options), "stderr")
 
 
 def limit_output_size():

@@ -7,12 +7,13 @@ extern "c" fn read_ffi(path : Bytes, ok : @ref.Ref[Int]) -> Bytes = "kanon_read_
 extern "c" fn check_ffi(path : Bytes, original : Bytes, schema : Bytes) -> Int = "kanon_check_destination"
 
 ///|
-#borrow(path, original, schema, data)
+#borrow(path, original, schema, data, report)
 extern "c" fn publish_ffi(
   path : Bytes,
   original : Bytes,
   schema : Bytes,
   data : Bytes,
+  report : Bytes,
 ) -> Int = "kanon_publish"
 
 ///|
@@ -54,18 +55,23 @@ fn publish(
   original : String,
   schema : String,
   text : String,
+  report : String,
 ) -> Unit raise CliFailure {
   let status = publish_ffi(
     @utf8.encode(path),
     @utf8.encode(original),
     @utf8.encode(schema),
     @utf8.encode(text),
+    @utf8.encode(report),
   )
   check_output_status(status, path)
 }
 
 ///|
 fn check_output_status(status : Int, path : String) -> Unit raise CliFailure {
+  if status == -2 {
+    raise InputError("cannot write report to stdout")
+  }
   if status < 0 {
     raise InputError("--out aliases the original CSV or Schema: " + path)
   }
