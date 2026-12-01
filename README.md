@@ -99,14 +99,14 @@ python3 scripts/benchmark.py
 
 ## MoonBit 库入口
 
-模块名为 `z2823253773-p/kanon`。核心入口为 `audit.audit`、`mondrian.anonymize`、`mondrian.verify`，以及 `io.parse_schema`、`io.parse_original_csv`、`io.decode_csv`、`io.encode_csv`。参见 [技术设计](TECH_DESIGN.md)、[PRD](PRD.md)、[路线图](ROADMAP.md) 和 [审查记录](REVIEW.md)。
+模块名为 `byhenryz/kanon`。核心入口为 `audit.audit`、`mondrian.anonymize`、`mondrian.verify`，以及 `io.parse_schema`、`io.parse_original_csv`、`io.decode_csv`、`io.encode_csv`。参见 [技术设计](TECH_DESIGN.md)、[PRD](PRD.md)、[路线图](ROADMAP.md) 和 [审查记录](REVIEW.md)。
 
 使用本地检出的 `kanon` 时，可在消费方的 `moon.mod.json` 中添加路径依赖。以下示例假设两个项目目录并列。
 
 ```json
 {
   "name": "example/kanon-consumer",
-  "deps": { "z2823253773-p/kanon": { "path": "../kanon" } }
+  "deps": { "byhenryz/kanon": { "path": "../kanon" } }
 }
 ```
 
@@ -114,9 +114,9 @@ python3 scripts/benchmark.py
 
 ```moonbit
 import {
-  "z2823253773-p/kanon/io",
-  "z2823253773-p/kanon/model",
-  "z2823253773-p/kanon/mondrian",
+  "byhenryz/kanon/io",
+  "byhenryz/kanon/model",
+  "byhenryz/kanon/mondrian",
 }
 
 pkgtype(kind: "executable")

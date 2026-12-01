@@ -1,5 +1,5 @@
 import {
   "moonbitlang/core/json",
-  "z2823253773-p/kanon/audit",
-  "z2823253773-p/kanon/model",
+  "byhenryz/kanon/audit",
+  "byhenryz/kanon/model",
 }

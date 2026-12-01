@@ -1,10 +1,10 @@
 import {
-  "z2823253773-p/kanon/audit",
-  "z2823253773-p/kanon/model",
+  "byhenryz/kanon/audit",
+  "byhenryz/kanon/model",
 }
 
 import {
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/math",
-  "z2823253773-p/kanon/io",
+  "byhenryz/kanon/io",
 } for "test"

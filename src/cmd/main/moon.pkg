@@ -3,10 +3,10 @@ import {
   "moonbitlang/core/env",
   "moonbitlang/core/ref",
   "moonbitlang/core/string",
-  "z2823253773-p/kanon/audit",
-  "z2823253773-p/kanon/io",
-  "z2823253773-p/kanon/model",
-  "z2823253773-p/kanon/mondrian",
+  "byhenryz/kanon/audit",
+  "byhenryz/kanon/io",
+  "byhenryz/kanon/model",
+  "byhenryz/kanon/mondrian",
 }
 
 supported_targets = "native"

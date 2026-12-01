@@ -12,7 +12,7 @@
 | `src/io` | 标准库 JSON Schema、规范 CSV 和文本/JSON 报告。 | Native、JS、Wasm-GC |
 | `src/cmd/main` | 参数与退出码映射，C 桩读取文件并原子发布输出。 | Native |
 
-模块名为 `z2823253773-p/kanon`。四个核心包纯 MoonBit，仅使用工具链自带的 `moonbitlang/core`。调用方构造 `Schema`、`RawTable` 和 `PrivacyTarget` 后，可向 `anonymize` 提交原表，或把原表和任意候选 `GenTable` 一并交给 `verify`。独立审计接受类型化的 `GenTable`。原表调用方可先用 `model.encode_original` 将原表编码为去除直接标识符的类型化表。
+模块名为 `byhenryz/kanon`。四个核心包纯 MoonBit，仅使用工具链自带的 `moonbitlang/core`。调用方构造 `Schema`、`RawTable` 和 `PrivacyTarget` 后，可向 `anonymize` 提交原表，或把原表和任意候选 `GenTable` 一并交给 `verify`。独立审计接受类型化的 `GenTable`。原表调用方可先用 `model.encode_original` 将原表编码为去除直接标识符的类型化表。
 
 ## 模型与审计
 

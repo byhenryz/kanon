@@ -1,4 +1,4 @@
 import {
   "moonbitlang/core/math",
-  "z2823253773-p/kanon/model",
+  "byhenryz/kanon/model",
 }

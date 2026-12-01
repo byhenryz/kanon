@@ -5,7 +5,7 @@
 - **项目名称** kanon（结构化表格隐私审计与 Mondrian 脱敏）
 - **参赛者** `[你的昵称或GitHub ID]`
 - **联系方式** `[你的手机号或邮箱]`
-- **GitHub 仓库** [z2823253773-p/kanon](https://github.com/z2823253773-p/kanon)
+- **GitHub 仓库** [byhenryz/kanon](https://github.com/byhenryz/kanon)
 
 ## 项目简介与通用性说明
 

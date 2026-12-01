@@ -1,9 +1,9 @@
 {
-  "name": "z2823253773-p/kanon",
+  "name": "byhenryz/kanon",
   "version": "0.1.0",
   "source": "src",
   "readme": "README.md",
-  "repository": "https://github.com/z2823253773-p/kanon",
+  "repository": "https://github.com/byhenryz/kanon",
   "license": "Apache-2.0",
   "preferred-target": "native",
   "description": "Deterministic privacy auditing and Mondrian generalization for structured tables."
