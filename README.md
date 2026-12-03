@@ -4,10 +4,53 @@ kanon 是一个结构化表格隐私审计与脱敏工具。它按 Schema 声明
 
 ## 安装与复现
 
-需要 MoonBit 工具链、POSIX Native 环境和 Python 3.10 或更新版本。核心库仅使用工具链标准库，支持 Native、JS 和 Wasm-GC。
+核心库仅使用 MoonBit 标准库，支持 Native、JS 和 Wasm-GC。完整复跑另需 POSIX Native 环境、C 编译器、Node.js（CI 使用 24）和 Python 3.10 或更新版本（CI 使用 3.12）。
+
+### 固定工具链
+
+本仓库使用 Moon CLI `0.1.20260713`、编译器 `v0.10.4+2cc641edf`。当前分支的 `moon.mod.json` 依赖这套兼容版本。如果 `moon version --all` 已显示这两个版本，可直接运行下一节。首次复跑可在 Bash 中执行以下命令，在临时目录安装与 CI 同版的官方工具链归档。归档由 MoonBit 社区托管。
 
 ```bash
-moon check && moon test
+MOON_HOME="$(mktemp -d)"
+export MOON_HOME
+(
+  set -eu
+  cd "${MOON_HOME:?}"
+  case "$(uname -sm)" in
+    'Darwin arm64')
+      moon_archive=moonbit-darwin-aarch64.tar.gz
+      moon_sha=9f949682cfbf438b7aa9ca93d44fe462dd6c522d89b0b9bd39f87dabf8d86551
+      set -- shasum -a 256 -c
+      ;;
+    'Linux x86_64')
+      moon_archive=moonbit-linux-x86_64.tar.gz
+      moon_sha=31b7fc5cc78657964a6d545792ecd7fb8eed51b97c7431a17458b58734303381
+      set -- sha256sum -c
+      ;;
+    *)
+      printf '%s\n' 'This setup block supports macOS arm64 and Linux x86_64.' >&2
+      exit 1
+      ;;
+  esac
+  release='https://github.com/moonbit-community/moonbit-overlay/releases/download/v0.10.4%2B2cc641edf%2B75c7e1f'
+  curl -fsSLO --retry 3 "$release/$moon_archive"
+  curl -fsSLO --retry 3 "$release/moonbit-core.tar.gz"
+  printf '%s  %s\n' "$moon_sha" "$moon_archive" \
+    03ad55b99f3e431f3cb81b4e2bb28bb98173304e4a1b18a891ea027cabba5d1c moonbit-core.tar.gz | "$@" -
+  mkdir -p lib
+  tar -xzf "$moon_archive"
+  tar -xzf moonbit-core.tar.gz -C lib
+  chmod +x bin/* bin/internal/tcc
+  PATH="$MOON_HOME/bin:$PATH" moon -C "$MOON_HOME/lib/core" bundle --warn-list -a --all
+) && export PATH="$MOON_HOME/bin:$PATH" && moon version --all
+```
+
+### 验收复跑
+
+在仓库根目录、同一终端运行。Linux 上的同一组验证见 [CI 工作流](.github/workflows/ci.yml)。
+
+```bash
+set -e
 for backend in native js wasm-gc; do
   moon check --target "$backend" --deny-warn
   moon test --target "$backend" --deny-warn
@@ -138,3 +181,7 @@ fn main {
   println(@io.format_report(verified, json=true))
 }
 ```
+
+## 许可证与方法来源
+
+本项目采用 [Apache-2.0](LICENSE)。多维分区参考 LeFevre、DeWitt 和 Ramakrishnan 的 [Mondrian 论文](https://doi.org/10.1109/ICDE.2006.101)，隐私指标口径参考 [ARX](https://github.com/arx-deidentifier/arx) 的公开资料。核心实现为 MoonBit 原创，运行时仅使用 MoonBit 标准库。
