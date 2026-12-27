@@ -1,0 +1,45 @@
+// Generated file, DON'T EDIT IT
+package "byhenryz/kanon"
+
+import {
+  "byhenryz/kanon/audit",
+  "byhenryz/kanon/io",
+  "byhenryz/kanon/model",
+  "byhenryz/kanon/mondrian",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn anonymize(@model.RawTable, @model.Schema, @model.PrivacyTarget, mode? : @mondrian.PartitionMode) -> Result[@mondrian.AnonymizeResult, @model.KanonError]
+
+pub fn anonymize_csv(String, String, @model.PrivacyTarget, relaxed? : Bool) -> Result[(String, @audit.AuditReport), String]
+
+pub fn audit(@model.GenTable, @model.Schema, @model.PrivacyTarget) -> Result[@audit.AuditReport, @model.KanonError]
+
+pub fn decode_csv(String, @model.Schema) -> Result[@model.GenTable, @io.IoError]
+
+pub fn encode_csv(@model.GenTable, @model.Schema) -> Result[String, @io.IoError]
+
+pub fn format_report(@audit.AuditReport, json? : Bool) -> String
+
+pub fn parse_original_csv(String) -> Result[@model.RawTable, @io.IoError]
+
+pub fn parse_schema(String) -> Result[@model.Schema, @io.IoError]
+
+pub fn privacy_target(Int32, distinct_l? : Int32?, entropy_l? : Double?, t_closeness? : Double?, max_suppression? : Int32) -> @model.PrivacyTarget
+
+pub fn report_json(@audit.AuditReport) -> @json.Json
+
+pub fn verify(@model.RawTable, @model.GenTable, @model.Schema, @model.PrivacyTarget) -> Result[@audit.AuditReport, @mondrian.VerifyError]
+
+pub fn verify_csv(String, String, String, @model.PrivacyTarget) -> Result[@audit.AuditReport, String]
+
+pub fn version() -> String
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

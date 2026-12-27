@@ -1,0 +1,81 @@
+// Generated file, DON'T EDIT IT
+package "byhenryz/kanon/model"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn encode_original(RawTable, Schema) -> Result[GenTable, KanonError]
+
+pub fn format_fixed(Int64, Int32) -> String
+
+pub fn parse_fixed(String, Int32) -> Result[Int64, KanonError]
+
+pub fn span(Int64, Int64) -> UInt64
+
+pub let suppression_marker : String
+
+// Errors
+
+// Types and methods
+pub(all) struct GenTable {
+  header : Array[String]
+  rows : Array[Array[GenValue]]
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum GenValue {
+  NumRange(Int64, Int64)
+  CatNode(Int32)
+  Suppressed
+  Raw(String)
+}
+
+type Hierarchy
+pub fn Hierarchy::is_ancestor(Self, Int32, Int32) -> Bool
+pub fn Hierarchy::lca(Self, Int32, Int32) -> Int32
+pub fn Hierarchy::leaves(Self, Int32) -> Int32
+pub fn Hierarchy::name(Self, Int32) -> String?
+pub fn Hierarchy::new(Array[(String, String?)]) -> Result[Self, KanonError]
+pub fn Hierarchy::node(Self, String) -> Int32?
+pub fn Hierarchy::parent(Self, Int32) -> Int32?
+pub fn Hierarchy::root(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) enum KanonError {
+  InvalidInput(String)
+  Unsatisfiable(String)
+}
+
+pub struct PrivacyTarget {
+  k : Int32
+  distinct_l : Int32?
+  entropy_l : Double?
+  t_closeness : Double?
+  max_suppression : Int32
+}
+pub fn PrivacyTarget::new(Int32, distinct_l? : Int32?, entropy_l? : Double?, t_closeness? : Double?, max_suppression? : Int32) -> Self
+pub fn PrivacyTarget::validate(Self, Schema) -> Result[Unit, KanonError]
+
+pub(all) struct RawTable {
+  header : Array[String]
+  rows : Array[Array[String]]
+}
+
+pub(all) enum Role {
+  DirectId
+  NumericQid(Int32)
+  CategoricalQid(Hierarchy)
+  CategoricalSensitive
+  OrderedNumeric(Int32)
+  Ignore
+}
+
+type Schema
+pub fn Schema::layout(Self, Array[String], allow_projected? : Bool) -> Result[Array[Role], KanonError]
+pub fn Schema::new(Array[(String, Role)]) -> Result[Self, KanonError]
+
+// Type aliases
+
+// Traits

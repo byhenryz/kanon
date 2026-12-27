@@ -1,0 +1,6 @@
+import {
+  "byhenryz/kanon/audit",
+  "byhenryz/kanon/io",
+  "byhenryz/kanon/model",
+  "byhenryz/kanon/mondrian",
+}

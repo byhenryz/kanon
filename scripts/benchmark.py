@@ -4,6 +4,7 @@
 import argparse
 import csv
 import json
+import os
 from pathlib import Path
 import random
 from statistics import median
@@ -12,10 +13,20 @@ import tempfile
 from time import perf_counter_ns
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_BINARY = ROOT / "_build/native/debug/build/cmd/main/main.exe"
 SIZES = (100, 1_000, 5_000)
 SEED = 20261130
 AREAS = ("东一", "东二", "西一", "西二")
+
+
+def resolve_default_binary():
+    for rel in (
+        "_build/native/release/build/cmd/main/main.exe",
+        "_build/native/debug/build/cmd/main/main.exe",
+    ):
+        cand = ROOT / rel
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return cand
+    return ROOT / "_build/native/release/build/cmd/main/main.exe"
 
 
 def write_fixture(folder, size):
@@ -96,14 +107,14 @@ def benchmark_size(binary, folder, size, repeats):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", type=Path, default=DEFAULT_BINARY)
+    parser.add_argument("--binary", type=Path, default=None)
     parser.add_argument("--repeats", type=int, default=5, help="timed trials per command after one warmup")
     options = parser.parse_args()
     if options.repeats < 1:
         parser.error("--repeats must be at least 1")
-    binary = options.binary.resolve()
+    binary = (options.binary if options.binary is not None else resolve_default_binary()).resolve()
     if not binary.is_file():
-        parser.error("build with moon build --target native, or pass --binary")
+        parser.error("build with moon build --target native --release, or pass --binary")
     print(f"Seed: {SEED} + row count; median of {options.repeats} trials after one warmup.")
     print("| Rows | Command | Median (ms) | Rows/s | NCP | DM |")
     print("| ---: | --- | ---: | ---: | ---: | ---: |")

@@ -19,7 +19,17 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = ROOT / "examples"
-DEFAULT_BINARY = ROOT / "_build/native/debug/build/cmd/main/main.exe"
+
+
+def resolve_default_binary():
+    for rel in (
+        "_build/native/release/build/cmd/main/main.exe",
+        "_build/native/debug/build/cmd/main/main.exe",
+    ):
+        cand = ROOT / rel
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return cand
+    return ROOT / "_build/native/release/build/cmd/main/main.exe"
 
 
 def run(binary, *args, code=0, preexec_fn=None):
@@ -561,11 +571,11 @@ def limit_output_size():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--binary", type=Path, default=DEFAULT_BINARY)
+    parser.add_argument("--binary", type=Path, default=None)
     args = parser.parse_args()
-    binary = args.binary.resolve()
+    binary = (args.binary if args.binary is not None else resolve_default_binary()).resolve()
     if not binary.is_file():
-        parser.error("build the Native executable with moon build --target native, or pass --binary")
+        parser.error("build the Native executable with moon build --target native --release, or pass --binary")
     with tempfile.TemporaryDirectory(prefix="kanon-oracle-") as temp:
         folder = Path(temp)
         examples_and_errors(binary, folder)

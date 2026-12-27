@@ -1,0 +1,76 @@
+// Generated file, DON'T EDIT IT
+package "byhenryz/kanon/audit"
+
+import {
+  "byhenryz/kanon/model",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn audit(@model.GenTable, @model.Schema, @model.PrivacyTarget) -> Result[AuditReport, @model.KanonError]
+
+pub fn class_entropy(Array[Int32], Int32) -> (Int32, Double)
+
+pub fn ncp(@model.GenTable, Array[@model.Role], Array[(Int64, Int64)?]) -> Double
+
+pub fn numeric_domains(@model.GenTable, Array[@model.Role]) -> Array[(Int64, Int64)?]
+
+pub fn penalty(@model.GenValue, @model.Role, (Int64, Int64)?) -> Double
+
+pub fn sensitive_values(@model.GenTable, Array[@model.Role], Array[Int32]) -> Result[Array[SensitiveValue?], @model.KanonError]
+
+pub fn single_class_feasible(Int32, Array[Int32], @model.PrivacyTarget) -> Bool
+
+// Errors
+
+// Types and methods
+pub struct AuditReport {
+  compliant : Bool
+  actual_k : Int32?
+  actual_distinct_l : Int32?
+  actual_entropy_l : Double?
+  actual_t_closeness : Double?
+  violations : Array[Violation]
+  suppressed : Int32
+  over_budget : Bool
+  no_retained : Bool
+  ncp : Double?
+  dm : Int64
+}
+pub fn AuditReport::with_ncp(Self, Double) -> Self
+
+pub struct ClassMetrics {
+  size : Int32
+  distinct : Int32
+  entropy : Double
+  distance : Double
+}
+pub fn ClassMetrics::satisfies(Self, @model.PrivacyTarget) -> Bool
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Constraint {
+  K
+  DistinctL
+  EntropyL
+  TCloseness
+}
+
+type Reference
+pub fn Reference::metrics(Self, Array[Int32]) -> ClassMetrics
+pub fn Reference::new(Array[SensitiveValue?], Array[Int32]) -> Self
+
+#derive(Compare, Eq, Hash)
+pub(all) enum SensitiveValue {
+  Category(String)
+  Ordered(Int64)
+}
+
+pub struct Violation {
+  key : Array[String]
+  rows : Array[Int32]
+  constraints : Array[Constraint]
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,36 @@
+// Generated file, DON'T EDIT IT
+package "byhenryz/kanon/io"
+
+import {
+  "byhenryz/kanon/audit",
+  "byhenryz/kanon/model",
+  "moonbitlang/core/debug",
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn decode_csv(String, @model.Schema) -> Result[@model.GenTable, IoError]
+
+pub fn encode_csv(@model.GenTable, @model.Schema) -> Result[String, IoError]
+
+pub fn format_report(@audit.AuditReport, json? : Bool) -> String
+
+pub fn parse_original_csv(String) -> Result[@model.RawTable, IoError]
+
+pub fn parse_schema(String) -> Result[@model.Schema, IoError]
+
+pub fn report_json(@audit.AuditReport) -> @json.Json
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror IoError {
+  CsvSyntax(String)
+  InvalidData(String)
+}
+pub fn IoError::message(Self) -> String
+
+// Types and methods
+
+// Type aliases
+
+// Traits

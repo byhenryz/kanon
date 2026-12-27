@@ -1,0 +1,35 @@
+// Generated file, DON'T EDIT IT
+package "byhenryz/kanon/mondrian"
+
+import {
+  "byhenryz/kanon/audit",
+  "byhenryz/kanon/model",
+}
+
+// Values
+pub fn anonymize(@model.RawTable, @model.Schema, @model.PrivacyTarget, PartitionMode) -> Result[AnonymizeResult, @model.KanonError]
+
+pub fn verify(@model.RawTable, @model.GenTable, @model.Schema, @model.PrivacyTarget) -> Result[@audit.AuditReport, VerifyError]
+
+// Errors
+
+// Types and methods
+pub struct AnonymizeResult {
+  table : @model.GenTable
+  report : @audit.AuditReport
+}
+
+pub(all) enum PartitionMode {
+  Strict
+  Relaxed
+}
+
+pub(all) enum VerifyError {
+  BadOriginal(@model.KanonError)
+  InvalidCandidate(String)
+  PrivacyFailure(@audit.AuditReport)
+}
+
+// Type aliases
+
+// Traits
