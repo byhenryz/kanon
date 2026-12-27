@@ -14,7 +14,7 @@
 
 - **当前状态**：M0–M4 已完成，项目内部 Gate 2 已通过。验收基线与结果见 [REVIEW.md](REVIEW.md#gate-2最终交付模拟评审m4-结束后)，公开分支和持续验证见 [GitHub Actions](https://github.com/byhenryz/kanon/actions/workflows/ci.yml)。
 - **2026-12-03 复现维护**：在全新检出中按 README 安装固定工具链。Native、JS、Wasm-GC 均通过 `--deny-warn` 检查与 25/25 项测试，Native 构建、四组 CLI 样例和 30/30 组 Python 对拍通过。
-- **后续开发重点**：评估当前 MoonBit 工具链兼容性，在迁移前后对照三端测试、CLI 输出和外部模块的嵌入示例，保持申报时的公开调用行为。
+- **2026-12-27 12 月验收标准升级（`moonc >= 1.0.0-rc3` & `mooncakes.io`）**：从旧版 `v0.10.4` / `moon.mod.json` 全面迁移至 `moonc v1.0.0-rc3+59b6157b9` 与 `moon.mod`，补齐 `keywords`、`.moonignore`、全包 `pkg.generated.mbti`、根门面 `src/kanon.mbt`、可执行文档 `README.mbt.md`（`README.md -> README.mbt.md`）与 CLI `--version`/`-V`；CI 升级为 `ubuntu-24.04` + `macos-latest` 双平台矩阵并断言 `moonc >= 1.0.0-rc3`。本机实测四端（`wasm`/`wasm-gc`/`js`/`native`）debug & release 均 28/28 零警告通过，R6 30/30 对拍与 `moon package --list` 打包通过。
 - **CLI 验收证据**：`verify` 区分坏 CSV（2）与可解析的非法候选（1）。原表和 Schema 的同路径、相对路径别名、软硬链接均受保护。无解、参数或输入错误、文件发布错误均覆盖；还用文件大小限制触发实际写入失败，验证新输出未创建、旧字节保留、临时文件清理。
 
 ## 最终交付物及复现入口

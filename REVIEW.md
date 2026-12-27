@@ -72,3 +72,9 @@
 | 开发与验证能力 | 24/25 | 全程 Lean SDD、聚焦提交与三轮独立快照验收，兼具解析小表、300 组子集枚举、30 组零依赖 Python 精确对拍与 `RLIMIT_FSIZE` 故障注入测试。 |
 
 Apache-2.0 许可证与方法来源已随仓库提供。[许可证](LICENSE) · [项目说明](PROPOSAL.md)
+
+## 12 月验收准备复核（2026-12-27，`moonc >= 1.0.0-rc3`）
+
+- **工具链迁移**：完成从 `v0.10.4` / `moon.mod.json` 到 `moon 0.1.20261218` / `moonc v1.0.0-rc3+59b6157b9` 与 `moon.mod` 的迁移，适配 `struct` 可见性、`Json` 显式构造及 `StringBuilder()`，保留 `byhenryz/kanon` 模块命名空间，新增 `.moonignore` 与全包 `pkg.generated.mbti`。
+- **根门面与可执行文档**：新增 `src/kanon.mbt` 根门面包与 `README.mbt.md` 可执行 `mbt check` 示例，CLI 补充 `--version`/`-V`。
+- **四端全量验证**：`moon fmt && moon info` 干净，`moon check --target all --deny-warn`、`moon test --target all --deny-warn` 与 `moon test --target all --release --deny-warn` 四端均 **28/28** 通过零警告；`scripts/oracle_kanon.py` 在 Native `--release` 构建上 30/30 大表与全部样例/异常回归通过；CI 升级为 `ubuntu-24.04` + `macos-latest` 双平台工作流。
