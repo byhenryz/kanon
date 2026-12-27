@@ -1,9 +1,9 @@
 // Generated file, DON'T EDIT IT
-package "byhenryz/kanon/audit"
+package "z2823253773-p/kanon/audit"
 
 import {
-  "byhenryz/kanon/model",
   "moonbitlang/core/debug",
+  "z2823253773-p/kanon/model",
 }
 
 // Values

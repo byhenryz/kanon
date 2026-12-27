@@ -1,6 +1,6 @@
 import {
-  "byhenryz/kanon/audit",
-  "byhenryz/kanon/io",
-  "byhenryz/kanon/model",
-  "byhenryz/kanon/mondrian",
+  "z2823253773-p/kanon/audit",
+  "z2823253773-p/kanon/io",
+  "z2823253773-p/kanon/model",
+  "z2823253773-p/kanon/mondrian",
 }

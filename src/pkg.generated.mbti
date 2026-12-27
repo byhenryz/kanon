@@ -1,12 +1,12 @@
 // Generated file, DON'T EDIT IT
-package "byhenryz/kanon"
+package "z2823253773-p/kanon"
 
 import {
-  "byhenryz/kanon/audit",
-  "byhenryz/kanon/io",
-  "byhenryz/kanon/model",
-  "byhenryz/kanon/mondrian",
   "moonbitlang/core/json",
+  "z2823253773-p/kanon/audit",
+  "z2823253773-p/kanon/io",
+  "z2823253773-p/kanon/model",
+  "z2823253773-p/kanon/mondrian",
 }
 
 // Values

@@ -1,5 +1,5 @@
 // Generated file, DON'T EDIT IT
-package "byhenryz/kanon/model"
+package "z2823253773-p/kanon/model"
 
 import {
   "moonbitlang/core/debug",

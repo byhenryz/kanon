@@ -6,14 +6,14 @@
 
 | 包 | 职责 | 目标 |
 | --- | --- | --- |
-| `src/`（根门面 `byhenryz/kanon`） | 面向 `moon add` 用户的统一高层 API、CSV 端到端接口与可执行文档示例。 | Native、JS、Wasm-GC、Wasm |
+| `src/`（根门面 `z2823253773-p/kanon`） | 面向 `moon add` 用户的统一高层 API、CSV 端到端接口与可执行文档示例。 | Native、JS、Wasm-GC、Wasm |
 | `src/model` | 校验 Schema、层级、目标和原始表。提供定点数、角色与泛化值。 | Native、JS、Wasm-GC、Wasm |
 | `src/audit` | 按规范的 QID 元组聚类，计算隐私指标与信息损失。提供单分区指标供切分使用。 | Native、JS、Wasm-GC、Wasm |
 | `src/mondrian` | 寻找最少抑制行数，执行 Strict 或 Relaxed 泛化，逐行独立核验候选。 | Native、JS、Wasm-GC、Wasm |
 | `src/io` | 标准库 JSON Schema、规范 CSV 和文本/JSON 报告。 | Native、JS、Wasm-GC、Wasm |
 | `src/cmd/main` | 参数与退出码映射，C 桩读取文件并原子发布输出。 | Native |
 
-模块名为 `byhenryz/kanon`。四个核心包纯 MoonBit，仅使用工具链自带的 `moonbitlang/core`。调用方构造 `Schema`、`RawTable` 和 `PrivacyTarget` 后，可向 `anonymize` 提交原表，或把原表和任意候选 `GenTable` 一并交给 `verify`。独立审计接受类型化的 `GenTable`。原表调用方可先用 `model.encode_original` 将原表编码为去除直接标识符的类型化表。
+模块名为 `z2823253773-p/kanon`。四个核心包纯 MoonBit，仅使用工具链自带的 `moonbitlang/core`。调用方构造 `Schema`、`RawTable` 和 `PrivacyTarget` 后，可向 `anonymize` 提交原表，或把原表和任意候选 `GenTable` 一并交给 `verify`。独立审计接受类型化的 `GenTable`。原表调用方可先用 `model.encode_original` 将原表编码为去除直接标识符的类型化表。
 
 ## 模型与审计
 

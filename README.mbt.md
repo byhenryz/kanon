@@ -2,7 +2,7 @@
 
 **kanon** 是一个纯 MoonBit 实现的**结构化表格隐私审计与脱敏引擎**（含 Native CLI）。它按 Schema 声明的准标识符聚合等价类，精确报告 $k$-匿名性、distinct 与 entropy $l$-多样性以及分类/有序数值 EMD $t$-相近性，通过确定性 Strict/Relaxed Mondrian 与最少最大桶抑制泛化数据，并提供零信任独立核验器与 NCP / DM 信息损失指标。
 
-- **Package Registry**: [byhenryz/kanon on mooncakes.io](https://mooncakes.io/docs/byhenryz/kanon)
+- **Package Registry**: [z2823253773-p/kanon on mooncakes.io](https://mooncakes.io/docs/z2823253773-p/kanon)
 - **GitHub Repository**: [https://github.com/byhenryz/kanon](https://github.com/byhenryz/kanon)
 - **Toolchain**: MoonBit `moonc >= 1.0.0-rc3` · 零外部 Mooncakes 依赖（仅依赖 `moonbitlang/core`）· `Apache-2.0`
 
@@ -11,10 +11,10 @@
 ### 作为 MoonBit 库引入
 
 ```bash
-moon add byhenryz/kanon
+moon add z2823253773-p/kanon
 ```
 
-在 `moon.pkg` 中引入根门面包 `"byhenryz/kanon"`（或按需直接引入子包 `model` / `audit` / `mondrian` / `io`）。
+在 `moon.pkg` 中引入根门面包 `"z2823253773-p/kanon"`（或按需直接引入子包 `model` / `audit` / `mondrian` / `io`）。
 
 ### 从源码构建 Native CLI
 
@@ -125,7 +125,7 @@ CSV 使用 UTF-8、表头和逗号分隔，接受 LF/CRLF，输出 LF。泛化�
 
 | 包路径 | 职责 | 目标后端 |
 | :--- | :--- | :--- |
-| `src/`（根门面 `byhenryz/kanon`） | 面向 `moon add` 用户的统一高层 API、CSV 端到端接口与可执行文档示例 | Wasm / Wasm-GC / JS / Native |
+| `src/`（根门面 `z2823253773-p/kanon`） | 面向 `moon add` 用户的统一高层 API、CSV 端到端接口与可执行文档示例 | Wasm / Wasm-GC / JS / Native |
 | `src/model` | Schema、层级树（无环/单根/LCA）、定点数与 `GenTable` 模型 | Wasm / Wasm-GC / JS / Native |
 | `src/audit` | 等价类风险审计（$k$/distinct-$l$/entropy-$l$/EMD $t$-closeness）与 NCP/DM | Wasm / Wasm-GC / JS / Native |
 | `src/mondrian` | Strict/Relaxed Mondrian 泛化、最少最大桶抑制与独立零信任 `verify` | Wasm / Wasm-GC / JS / Native |

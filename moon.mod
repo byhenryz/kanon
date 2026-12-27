@@ -1,4 +1,4 @@
-name = "byhenryz/kanon"
+name = "z2823253773-p/kanon"
 
 version = "0.1.0"
 
