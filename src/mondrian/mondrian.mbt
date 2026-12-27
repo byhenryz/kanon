@@ -35,7 +35,7 @@ pub fn anonymize(
     Err(error) => return Err(error)
   }
   let reference = @audit.Reference::new(sensitive, retained)
-  let legal = (rows : Array[Int]) => {
+  let legal = (rows : Array[Int32]) => {
     rows.length() >= target.k && reference.metrics(rows).satisfies(target)
   }
   let output = Array::makei(original.rows.length(), _ => {
@@ -75,9 +75,9 @@ pub fn anonymize(
         }
     }
   }
-  let candidate : @model.GenTable = { header: original.header, rows: output }
+  let candidate : @model.GenTable = { header: original.header, rows: output, }
   match verify_encoded(original, candidate, schema, target, roles, domains) {
-    Ok(report) => Ok({ table: candidate, report })
+    Ok(report) => Ok({ table: candidate, report, })
     Err(_) =>
       Err(InvalidInput("generated candidate failed independent verification"))
   }

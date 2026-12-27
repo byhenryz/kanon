@@ -1,6 +1,9 @@
 ///|
 /// Accumulate the magnitude in UInt64 to admit the asymmetric Int64 minimum.
-pub fn parse_fixed(text : String, decimals : Int) -> Result[Int64, KanonError] {
+pub fn parse_fixed(
+  text : String,
+  decimals : Int32,
+) -> Result[Int64, KanonError] {
   let error = InvalidInput("invalid fixed-point number: " + text)
   if decimals < 0 || decimals > 4 || text.is_empty() {
     return Err(error)
@@ -52,7 +55,7 @@ pub fn parse_fixed(text : String, decimals : Int) -> Result[Int64, KanonError] {
 }
 
 ///|
-pub fn format_fixed(value : Int64, decimals : Int) -> String {
+pub fn format_fixed(value : Int64, decimals : Int32) -> String {
   if decimals == 0 {
     return value.to_string()
   }

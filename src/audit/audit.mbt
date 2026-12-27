@@ -1,27 +1,28 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum Constraint {
   K
   DistinctL
   EntropyL
   TCloseness
-} derive(Eq, Debug)
+}
 
 ///|
 pub struct Violation {
   key : Array[String]
-  rows : Array[Int]
+  rows : Array[Int32]
   constraints : Array[Constraint]
 }
 
 ///|
 pub struct AuditReport {
   compliant : Bool
-  actual_k : Int?
-  actual_distinct_l : Int?
+  actual_k : Int32?
+  actual_distinct_l : Int32?
   actual_entropy_l : Double?
   actual_t_closeness : Double?
   violations : Array[Violation]
-  suppressed : Int
+  suppressed : Int32
   over_budget : Bool
   no_retained : Bool
   ncp : Double?
@@ -72,7 +73,7 @@ pub fn audit(
       has_sensitive = true
     }
   }
-  let groups : Map[Array[String], Array[Int]] = Map([])
+  let groups : Map[Array[String], Array[Int32]] = Map([])
   let retained = []
   for row, values in table.rows {
     if values.length() != roles.length() {
@@ -156,7 +157,7 @@ pub fn audit(
       constraints.push(TCloseness)
     }
     if !constraints.is_empty() {
-      violations.push({ key, rows: rows.map(row => row + 1), constraints })
+      violations.push({ key, rows: rows.map(row => row + 1), constraints, })
     }
   }
   let over_budget = suppressed > target.max_suppression
@@ -195,5 +196,5 @@ pub fn audit(
 
 ///|
 pub fn AuditReport::with_ncp(self : AuditReport, value : Double) -> AuditReport {
-  { ..self, ncp: Some(value) }
+  { ..self, ncp: Some(value), }
 }

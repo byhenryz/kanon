@@ -1,10 +1,10 @@
 ///|
 struct Rng {
-  mut state : UInt
+  mut state : UInt32
 }
 
 ///|
-fn Rng::pick(self : Rng, limit : Int) -> Int {
+fn Rng::pick(self : Rng, limit : Int32) -> Int32 {
   self.state = self.state * 1664525U + 1013904223U
   ((self.state >> 8) % limit.reinterpret_as_uint()).reinterpret_as_int()
 }
@@ -14,9 +14,9 @@ fn Rng::pick(self : Rng, limit : Int) -> Int {
 
 ///|
 fn minimum_removed(
-  sensitive : Array[Int],
+  sensitive : Array[Int32],
   target : @model.PrivacyTarget,
-) -> Int? {
+) -> Int32? {
   let size = sensitive.length()
   let mut best = size
   for mask in 1..<(1 << size) {
@@ -59,7 +59,7 @@ fn minimum_removed(
 
 ///|
 test "R5 300 seeded mixed tables agree with exhaustive suppression and independent row checks" {
-  let random = { state: 0x8C61D279U }
+  let random = { state: 0x8C61D279U, }
   let tree = hierarchy()
   let names = ["*", "east", "west", "a", "b", "c", "d"]
   let branch = ["*", "east", "west", "east", "east", "west", "west"]
@@ -154,8 +154,8 @@ test "R5 300 seeded mixed tables agree with exhaustive suppression and independe
         no_solution += 1
         assert_eq(expected, None)
       }
-      Err(error) =>
-        fail("unexpected input error in case \{case_id}: \{error.to_repr()}")
+      Err(InvalidInput(msg)) =>
+        fail("unexpected input error in case \{case_id}: \{msg}")
     }
   }
   assert_true(ok > 0 && no_solution > 0 && suppressed_positive > 0)

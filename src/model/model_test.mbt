@@ -88,7 +88,7 @@ test "raw projection preserves order and rejects invalid headers and records" {
       ["n", "id", "s", "unknown"],
     ] {
     guard @model.encode_original(
-        { header: bad_header, rows: table.rows },
+        { header: bad_header, rows: table.rows, },
         schema,
       )
       is Err(_) else {
@@ -103,7 +103,7 @@ test "raw projection preserves order and rejects invalid headers and records" {
       ["1", "id1", "2", ""],
       ["1", "id1", "2"],
     ] {
-    guard @model.encode_original({ header: table.header, rows: [row] }, schema)
+    guard @model.encode_original({ header: table.header, rows: [row], }, schema)
       is Err(_) else {
       fail("invalid row accepted")
     }

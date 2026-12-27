@@ -1,18 +1,18 @@
 ///|
 priv struct Axis {
-  column : Int
+  column : Int32
   cover : @model.GenValue
   width : Double
 }
 
 ///|
-fn numeric_point(row : Array[@model.GenValue], col : Int) -> Int64 {
+fn numeric_point(row : Array[@model.GenValue], col : Int32) -> Int64 {
   guard row[col] is NumRange(point, _) else { abort("expected numeric QID") }
   point
 }
 
 ///|
-fn category(row : Array[@model.GenValue], col : Int) -> Int {
+fn category(row : Array[@model.GenValue], col : Int32) -> Int32 {
   guard row[col] is CatNode(node) else { abort("expected categorical QID") }
   node
 }
@@ -20,7 +20,7 @@ fn category(row : Array[@model.GenValue], col : Int) -> Int {
 ///|
 fn partition_axes(
   source : @model.GenTable,
-  rows : Array[Int],
+  rows : Array[Int32],
   roles : Array[@model.Role],
   domains : Array[(Int64, Int64)?],
 ) -> Array[Axis] {
@@ -49,7 +49,7 @@ fn partition_axes(
       _ => continue
     }
     let width = @audit.penalty(cover, role, domains[column])
-    axes.push({ column, cover, width })
+    axes.push({ column, cover, width, })
   }
   axes.sort_by((left, right) => {
     let order = right.width.compare(left.width)
@@ -65,11 +65,11 @@ fn partition_axes(
 ///|
 fn split_numeric(
   source : @model.GenTable,
-  rows : Array[Int],
-  col : Int,
+  rows : Array[Int32],
+  col : Int32,
   mode : PartitionMode,
-  legal : (Array[Int]) -> Bool,
-) -> Array[Array[Int]]? {
+  legal : (Array[Int32]) -> Bool,
+) -> Array[Array[Int32]]? {
   let sorted = rows.copy()
   sorted.sort_by((left, right) => {
     let a = numeric_point(source.rows[left], col)
@@ -110,22 +110,22 @@ fn split_numeric(
 
 ///|
 priv struct Bucket {
-  node : Int
+  node : Int32
   label : String
-  first : Int
-  rows : Array[Int]
+  first : Int32
+  rows : Array[Int32]
 }
 
 ///|
 fn split_category(
   source : @model.GenTable,
-  rows : Array[Int],
-  col : Int,
+  rows : Array[Int32],
+  col : Int32,
   tree : @model.Hierarchy,
-  common : Int,
-  legal : (Array[Int]) -> Bool,
-) -> Array[Array[Int]]? {
-  let by_node : Map[Int, Array[Int]] = Map([])
+  common : Int32,
+  legal : (Array[Int32]) -> Bool,
+) -> Array[Array[Int32]]? {
+  let by_node : Map[Int32, Array[Int32]] = Map([])
   for row in rows {
     let mut node = category(source.rows[row], col)
     if node != common {
@@ -147,7 +147,7 @@ fn split_category(
     for row in rows {
       first = first.min(row)
     }
-    buckets.push({ node, label: tree.name(node).unwrap(), first, rows })
+    buckets.push({ node, label: tree.name(node).unwrap(), first, rows, })
   }
   buckets.sort_by((left, right) => {
     let size = left.rows.length().compare(right.rows.length())

@@ -1,10 +1,14 @@
 ///|
 #borrow(path, ok)
-extern "c" fn read_ffi(path : Bytes, ok : @ref.Ref[Int]) -> Bytes = "kanon_read_file"
+extern "c" fn read_ffi(path : Bytes, ok : @ref.Ref[Int32]) -> Bytes = "kanon_read_file"
 
 ///|
 #borrow(path, original, schema)
-extern "c" fn check_ffi(path : Bytes, original : Bytes, schema : Bytes) -> Int = "kanon_check_destination"
+extern "c" fn check_ffi(
+  path : Bytes,
+  original : Bytes,
+  schema : Bytes,
+) -> Int32 = "kanon_check_destination"
 
 ///|
 #borrow(path, original, schema, data, report)
@@ -14,14 +18,14 @@ extern "c" fn publish_ffi(
   schema : Bytes,
   data : Bytes,
   report : Bytes,
-) -> Int = "kanon_publish"
+) -> Int32 = "kanon_publish"
 
 ///|
 #borrow(data)
-extern "c" fn console_ffi(data : Bytes, stderr : Int) -> Int = "kanon_console"
+extern "c" fn console_ffi(data : Bytes, stderr : Int32) -> Int32 = "kanon_console"
 
 ///|
-extern "c" fn exit_process(code : Int) -> Unit = "kanon_exit"
+extern "c" fn exit_process(code : Int32) -> Unit = "kanon_exit"
 
 ///|
 fn read_text(path : String) -> String raise CliFailure {
@@ -68,7 +72,7 @@ fn publish(
 }
 
 ///|
-fn check_output_status(status : Int, path : String) -> Unit raise CliFailure {
+fn check_output_status(status : Int32, path : String) -> Unit raise CliFailure {
   if status == -2 {
     raise InputError("cannot write report to stdout")
   }
@@ -81,6 +85,6 @@ fn check_output_status(status : Int, path : String) -> Unit raise CliFailure {
 }
 
 ///|
-fn write_console(text : String, stderr? : Bool = false) -> Bool {
+fn write_console(text : String, stderr~ : Bool = false) -> Bool {
   console_ffi(@utf8.encode(text), if stderr { 1 } else { 0 }) != 0
 }

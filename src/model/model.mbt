@@ -2,25 +2,26 @@
 pub let suppression_marker : String = "__SUPPRESSED__"
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum KanonError {
   InvalidInput(String)
   Unsatisfiable(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub(all) enum Role {
   DirectId
-  NumericQid(Int)
+  NumericQid(Int32)
   CategoricalQid(Hierarchy)
   CategoricalSensitive
-  OrderedNumeric(Int)
+  OrderedNumeric(Int32)
   Ignore
 }
 
 ///|
-pub struct Schema {
-  priv roles : Map[String, Role]
-  priv has_sensitive : Bool
+struct Schema {
+  roles : Map[String, Role]
+  has_sensitive : Bool
 }
 
 ///|
@@ -51,7 +52,7 @@ pub fn Schema::new(
       ),
     )
   }
-  Ok({ roles, has_sensitive: sensitive == 1 })
+  Ok({ roles, has_sensitive: sensitive == 1, })
 }
 
 ///|
@@ -60,7 +61,7 @@ pub fn Schema::new(
 pub fn Schema::layout(
   self : Schema,
   header : Array[String],
-  allow_projected? : Bool = false,
+  allow_projected~ : Bool = false,
 ) -> Result[Array[Role], KanonError] {
   let seen = Map([])
   let layout = []
@@ -90,22 +91,22 @@ pub fn Schema::layout(
 
 ///|
 pub struct PrivacyTarget {
-  k : Int
-  distinct_l : Int?
+  k : Int32
+  distinct_l : Int32?
   entropy_l : Double?
   t_closeness : Double?
-  max_suppression : Int
+  max_suppression : Int32
 }
 
 ///|
 pub fn PrivacyTarget::new(
-  k : Int,
-  distinct_l? : Int? = None,
-  entropy_l? : Double? = None,
-  t_closeness? : Double? = None,
-  max_suppression? : Int = 0,
+  k : Int32,
+  distinct_l~ : Int32? = None,
+  entropy_l~ : Double? = None,
+  t_closeness~ : Double? = None,
+  max_suppression~ : Int32 = 0,
 ) -> PrivacyTarget {
-  { k, distinct_l, entropy_l, t_closeness, max_suppression }
+  { k, distinct_l, entropy_l, t_closeness, max_suppression, }
 }
 
 ///|
@@ -139,12 +140,13 @@ pub fn PrivacyTarget::validate(
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) enum GenValue {
   NumRange(Int64, Int64)
-  CatNode(Int)
+  CatNode(Int32)
   Suppressed
   Raw(String)
-} derive(Eq, Debug)
+}
 
 ///|
 pub(all) struct RawTable {
@@ -211,5 +213,5 @@ pub fn encode_original(
     }
     rows.push(values)
   }
-  Ok({ header, rows })
+  Ok({ header, rows, })
 }

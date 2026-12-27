@@ -3,12 +3,12 @@
 fn retain(
   values : Array[@audit.SensitiveValue?],
   target : @model.PrivacyTarget,
-) -> Result[Array[Int], @model.KanonError] {
+) -> Result[Array[Int32], @model.KanonError] {
   let total = values.length()
   if total < target.k {
     return Err(Unsatisfiable("original row count is below k"))
   }
-  let by_value : Map[@audit.SensitiveValue, Array[Int]] = Map([])
+  let by_value : Map[@audit.SensitiveValue, Array[Int32]] = Map([])
   for row, value in values {
     if value is Some(key) {
       match by_value.get(key) {

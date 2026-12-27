@@ -1,11 +1,11 @@
 ///|
-pub struct Hierarchy {
-  priv names : Array[String]
-  priv ids : Map[String, Int]
-  priv parents : Array[Int]
-  priv depths : Array[Int]
-  priv leaf_counts : Array[Int]
-  priv root_id : Int
+struct Hierarchy {
+  names : Array[String]
+  ids : Map[String, Int32]
+  parents : Array[Int32]
+  depths : Array[Int32]
+  leaf_counts : Array[Int32]
+  root_id : Int32
 }
 
 ///|
@@ -63,31 +63,31 @@ pub fn Hierarchy::new(
       leaf_counts[parents[node]] += leaf_counts[node]
     }
   }
-  Ok({ names, ids, parents, depths, leaf_counts, root_id })
+  Ok({ names, ids, parents, depths, leaf_counts, root_id, })
 }
 
 ///|
-pub fn Hierarchy::node(self : Hierarchy, name : String) -> Int? {
+pub fn Hierarchy::node(self : Hierarchy, name : String) -> Int32? {
   self.ids.get(name)
 }
 
 ///|
-pub fn Hierarchy::name(self : Hierarchy, node : Int) -> String? {
+pub fn Hierarchy::name(self : Hierarchy, node : Int32) -> String? {
   self.names.get(node)
 }
 
 ///|
-pub fn Hierarchy::root(self : Hierarchy) -> Int {
+pub fn Hierarchy::root(self : Hierarchy) -> Int32 {
   self.root_id
 }
 
 ///|
-pub fn Hierarchy::leaves(self : Hierarchy, node : Int) -> Int {
+pub fn Hierarchy::leaves(self : Hierarchy, node : Int32) -> Int32 {
   self.leaf_counts[node]
 }
 
 ///|
-pub fn Hierarchy::parent(self : Hierarchy, node : Int) -> Int? {
+pub fn Hierarchy::parent(self : Hierarchy, node : Int32) -> Int32? {
   if node == self.root_id {
     None
   } else {
@@ -96,7 +96,7 @@ pub fn Hierarchy::parent(self : Hierarchy, node : Int) -> Int? {
 }
 
 ///|
-pub fn Hierarchy::lca(self : Hierarchy, a : Int, b : Int) -> Int {
+pub fn Hierarchy::lca(self : Hierarchy, a : Int32, b : Int32) -> Int32 {
   let mut left = a
   let mut right = b
   while self.depths[left] > self.depths[right] {
@@ -115,8 +115,8 @@ pub fn Hierarchy::lca(self : Hierarchy, a : Int, b : Int) -> Int {
 ///|
 pub fn Hierarchy::is_ancestor(
   self : Hierarchy,
-  ancestor : Int,
-  node : Int,
+  ancestor : Int32,
+  node : Int32,
 ) -> Bool {
   self.lca(ancestor, node) == ancestor
 }

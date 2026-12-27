@@ -118,7 +118,7 @@ fn parse_cli(args : Array[String]) -> Command raise CliFailure {
 fn integer_option(
   options : Map[String, String],
   name : String,
-) -> Int? raise CliFailure {
+) -> Int32? raise CliFailure {
   guard options.get(name) is Some(value) else { return None }
   guard @model.parse_fixed(value, 0) is Ok(n) && n >= 0L && n <= 2147483647L else {
     raise InputError("expected a nonnegative 32-bit integer for " + name)

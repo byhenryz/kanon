@@ -51,7 +51,7 @@ test "R3 classification and rank EMD and tolerance match analytic values" {
     let (role, distance) = entry
     let schema = @model.Schema::new([("q", NumericQid(0)), ("s", role)]).unwrap()
     let table = @model.encode_original(
-      { header: ["q", "s"], rows: [["0", "0"], ["1", "1"], ["2", "100"]] },
+      { header: ["q", "s"], rows: [["0", "0"], ["1", "1"], ["2", "100"]], },
       schema,
     ).unwrap()
     for offset in [0.0, -0.5e-12, -2.0e-12] {
@@ -66,7 +66,7 @@ test "R3 classification and rank EMD and tolerance match analytic values" {
       assert_eq(report.compliant, offset >= -1.0e-12)
     }
     let one = @model.encode_original(
-      { header: ["q", "s"], rows: [["0", "0"]] },
+      { header: ["q", "s"], rows: [["0", "0"]], },
       schema,
     ).unwrap()
     let report = @audit.audit(
@@ -113,7 +113,7 @@ test "R3 entropy, equal distributions and suppression use the retained reference
   assert_true(over.over_budget)
   assert_false(over.compliant)
   let all = @audit.audit(
-    { header: table.header, rows: [[Suppressed, Suppressed, Suppressed]] },
+    { header: table.header, rows: [[Suppressed, Suppressed, Suppressed]], },
     schema,
     @model.PrivacyTarget::new(1, max_suppression=1),
   ).unwrap()
@@ -168,7 +168,7 @@ test "R3 entropy-space tolerance and R4 invalid encodings" {
       [NumRange(1L, 1L), Raw("__SUPPRESSED__")],
     ] {
     guard @audit.audit(
-        { header: table.header, rows: [cells] },
+        { header: table.header, rows: [cells], },
         schema,
         @model.PrivacyTarget::new(1),
       )
@@ -178,7 +178,7 @@ test "R3 entropy-space tolerance and R4 invalid encodings" {
   }
   let no_sensitive = @model.Schema::new([("q", NumericQid(0))]).unwrap()
   let clean = @audit.audit(
-    { header: ["q"], rows: [[NumRange(0L, 0L)]] },
+    { header: ["q"], rows: [[NumRange(0L, 0L)]], },
     no_sensitive,
     @model.PrivacyTarget::new(1),
   ).unwrap()

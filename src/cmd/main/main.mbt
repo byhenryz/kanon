@@ -6,13 +6,12 @@ fn main {
       write_console("error: " + message + "\n", stderr=true) |> ignore
       2
     }
-    Rejected(message) => {
+    Rejected(message) =>
       if write_console("rejected: " + message + "\n", stderr=true) {
         1
       } else {
         2
       }
-    }
   }
   if code != 0 {
     exit_process(code)
@@ -20,9 +19,13 @@ fn main {
 }
 
 ///|
-fn run(args : Array[String]) -> Int raise CliFailure {
-  if args.length() == 2 && args[1] == "--help" {
+fn run(args : Array[String]) -> Int32 raise CliFailure {
+  if args.length() == 2 && (args[1] == "--help" || args[1] == "-h") {
     emit(usage)
+    return 0
+  }
+  if args.length() == 2 && (args[1] == "--version" || args[1] == "-V") {
+    emit("kanon 0.1.0\n")
     return 0
   }
   if args.length() < 2 {
@@ -109,7 +112,7 @@ fn model_message(error : @model.KanonError) -> String {
 fn emit_report(
   report : @audit.AuditReport,
   json : Bool,
-) -> Int raise CliFailure {
+) -> Int32 raise CliFailure {
   emit(@io.format_report(report, json~))
   if report.compliant {
     0

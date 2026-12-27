@@ -1,8 +1,9 @@
 ///|
+#derive(Debug)
 pub(all) suberror IoError {
   CsvSyntax(String)
   InvalidData(String)
-} derive(Debug)
+}
 
 ///|
 pub fn IoError::message(self : IoError) -> String {
@@ -17,6 +18,7 @@ fn plain_field(text : StringView) -> Bool {
 }
 
 ///|
+#warnings("-result_error_return")
 pub fn parse_schema(text : String) -> Result[@model.Schema, IoError] {
   Ok(schema_from_json(text)) catch {
     error => Err(error)
@@ -64,7 +66,7 @@ fn schema_from_json(text : String) -> @model.Schema raise IoError {
 fn schema_decimals(
   fields : Map[String, Json],
   name : String,
-) -> Int raise IoError {
+) -> Int32 raise IoError {
   guard fields.get("decimals") is Some(Number(n, ..)) &&
     n >= 0.0 &&
     n <= 4.0 &&

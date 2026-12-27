@@ -175,9 +175,9 @@ test "R4 independent verifier rejects schema, row, domain and privacy tampering"
   let valid = @mondrian.anonymize(original, schema, target, Strict).unwrap().table
   for
     candidate in [
-      @model.GenTable::{ header: valid.header, rows: [valid.rows[0]] },
-      { header: ["q", "cat", "s", "note"], rows: valid.rows },
-      { header: ["cat", "q", "s", "id"], rows: valid.rows },
+      @model.GenTable::{ header: valid.header, rows: [valid.rows[0]], },
+      { header: ["q", "cat", "s", "note"], rows: valid.rows, },
+      { header: ["cat", "q", "s", "id"], rows: valid.rows, },
     ] {
     guard @mondrian.verify(original, candidate, schema, target)
       is Err(InvalidCandidate(_)) else {
@@ -223,7 +223,7 @@ test "R4 independent verifier rejects schema, row, domain and privacy tampering"
   let hidden = [@model.Suppressed, Suppressed, Suppressed, Suppressed]
   guard @mondrian.verify(
       original,
-      { header: valid.header, rows: [hidden, hidden] },
+      { header: valid.header, rows: [hidden, hidden], },
       schema,
       target,
     )

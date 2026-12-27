@@ -1,15 +1,16 @@
 ///|
+#derive(Eq, Compare, Hash)
 pub(all) enum SensitiveValue {
   Category(String)
   Ordered(Int64)
-} derive(Eq, Compare, Hash)
+}
 
 ///|
 /// Parse normalized sensitive values from already shape-validated records.
 pub fn sensitive_values(
   table : @model.GenTable,
   roles : Array[@model.Role],
-  retained : Array[Int],
+  retained : Array[Int32],
 ) -> Result[Array[SensitiveValue?], @model.KanonError] {
   let values = Array::make(table.rows.length(), None)
   for col, role in roles {
@@ -38,17 +39,17 @@ pub fn sensitive_values(
 }
 
 ///|
-pub struct Reference {
-  priv ranks : Array[Int]
-  priv totals : Array[Int]
-  priv size : Int
-  priv ordered : Bool
+struct Reference {
+  ranks : Array[Int32]
+  totals : Array[Int32]
+  size : Int32
+  ordered : Bool
 }
 
 ///|
 pub fn Reference::new(
   values : Array[SensitiveValue?],
-  retained : Array[Int],
+  retained : Array[Int32],
 ) -> Reference {
   let unique = Map([])
   for row in retained {
@@ -75,19 +76,19 @@ pub fn Reference::new(
     }
   }
   let ordered = support.get(0) is Some(Ordered(_))
-  { ranks, totals, size: retained.length(), ordered }
+  { ranks, totals, size: retained.length(), ordered, }
 }
 
 ///|
 pub struct ClassMetrics {
-  size : Int
-  distinct : Int
+  size : Int32
+  distinct : Int32
   entropy : Double
   distance : Double
 }
 
 ///|
-pub fn class_entropy(counts : Array[Int], size : Int) -> (Int, Double) {
+pub fn class_entropy(counts : Array[Int32], size : Int32) -> (Int32, Double) {
   let mut distinct = 0
   let mut entropy = 0.0
   for count in counts {
@@ -101,10 +102,13 @@ pub fn class_entropy(counts : Array[Int], size : Int) -> (Int, Double) {
 }
 
 ///|
-pub fn Reference::metrics(self : Reference, rows : Array[Int]) -> ClassMetrics {
+pub fn Reference::metrics(
+  self : Reference,
+  rows : Array[Int32],
+) -> ClassMetrics {
   let size = rows.length()
   if self.totals.is_empty() {
-    return { size, distinct: 0, entropy: 0.0, distance: 0.0 }
+    return { size, distinct: 0, entropy: 0.0, distance: 0.0, }
   }
   let counts = Array::make(self.totals.length(), 0)
   for row in rows {
@@ -135,14 +139,14 @@ pub fn Reference::metrics(self : Reference, rows : Array[Int]) -> ClassMetrics {
     }
     distance /= (local_size * global_size).to_double() * 2.0
   }
-  { size, distinct, entropy, distance }
+  { size, distinct, entropy, distance, }
 }
 
 ///|
 let tolerance : Double = 1.0e-12
 
 ///|
-fn enough_distinct(target : @model.PrivacyTarget, distinct : Int) -> Bool {
+fn enough_distinct(target : @model.PrivacyTarget, distinct : Int32) -> Bool {
   match target.distinct_l {
     Some(minimum) => distinct >= minimum
     None => true
@@ -179,8 +183,8 @@ pub fn ClassMetrics::satisfies(
 ///|
 /// For a sole retained class, the reference and class distributions coincide.
 pub fn single_class_feasible(
-  size : Int,
-  counts : Array[Int],
+  size : Int32,
+  counts : Array[Int32],
   target : @model.PrivacyTarget,
 ) -> Bool {
   let (distinct, entropy) = class_entropy(counts, size)

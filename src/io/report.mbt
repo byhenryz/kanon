@@ -9,33 +9,38 @@ fn constraint_name(value : @audit.Constraint) -> String {
 }
 
 ///|
+fn int_json(n : Int32) -> Json {
+  Json::number(n.to_double(), repr=n.to_string())
+}
+
+///|
 pub fn report_json(report : @audit.AuditReport) -> Json {
   let violations = report.violations.map(violation => {
     let constraints = violation.constraints.map(value => {
       Json::string(constraint_name(value))
     })
     Json::object({
-      "key": violation.key.to_json(),
-      "rows": violation.rows.to_json(),
+      "key": Json::array(violation.key.map(Json::string)),
+      "rows": Json::array(violation.rows.map(int_json)),
       "constraints": Json::array(constraints),
     })
   })
   {
     "compliant": Json::boolean(report.compliant),
-    "actual_k": report.actual_k.map(n => n.to_json()).unwrap_or(Json::null()),
+    "actual_k": report.actual_k.map(int_json).unwrap_or(Json::null()),
     "actual_distinct_l": report.actual_distinct_l
-    .map(n => n.to_json())
+    .map(int_json)
     .unwrap_or(Json::null()),
     "actual_entropy_l": report.actual_entropy_l
-    .map(n => n.to_json())
+    .map(n => Json::number(n))
     .unwrap_or(Json::null()),
     "actual_t_closeness": report.actual_t_closeness
-    .map(n => n.to_json())
+    .map(n => Json::number(n))
     .unwrap_or(Json::null()),
-    "suppressed": report.suppressed.to_json(),
+    "suppressed": int_json(report.suppressed),
     "over_budget": Json::boolean(report.over_budget),
     "no_retained": Json::boolean(report.no_retained),
-    "ncp": report.ncp.map(n => n.to_json()).unwrap_or(Json::null()),
+    "ncp": report.ncp.map(n => Json::number(n)).unwrap_or(Json::null()),
     "dm": Json::number(report.dm.to_double(), repr=report.dm.to_string()),
     "violations": Json::array(violations),
   }
@@ -44,7 +49,7 @@ pub fn report_json(report : @audit.AuditReport) -> Json {
 ///|
 pub fn format_report(
   report : @audit.AuditReport,
-  json? : Bool = false,
+  json~ : Bool = false,
 ) -> String {
   let data = report_json(report)
   if json {

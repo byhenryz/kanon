@@ -46,7 +46,7 @@ fn read_interval(field : StringView, location : String) -> Cell raise IoError {
 ///|
 fn read_row(
   line : StringView,
-  line_no : Int,
+  line_no : Int32,
   intervals : Bool,
 ) -> Array[Cell] raise IoError {
   let cells = []
@@ -133,6 +133,7 @@ fn read_csv(
 }
 
 ///|
+#warnings("-result_error_return")
 pub fn parse_original_csv(text : String) -> Result[@model.RawTable, IoError] {
   Ok(read_original(text)) catch {
     error => Err(error)
@@ -153,13 +154,13 @@ fn read_original(text : String) -> @model.RawTable raise IoError {
       }),
     )
   }
-  { header, rows }
+  { header, rows, }
 }
 
 ///|
 fn fixed(
   text : String,
-  decimals : Int,
+  decimals : Int32,
   location : String,
 ) -> Int64 raise IoError {
   match @model.parse_fixed(text, decimals) {
@@ -207,6 +208,7 @@ fn decode_cell(
 }
 
 ///|
+#warnings("-result_error_return")
 pub fn decode_csv(
   text : String,
   schema : @model.Schema,
@@ -246,10 +248,11 @@ fn read_generalized(
     }
     rows.push(values)
   }
-  { header, rows }
+  { header, rows, }
 }
 
 ///|
+#warnings("-result_error_return")
 pub fn encode_csv(
   table : @model.GenTable,
   schema : @model.Schema,
@@ -271,7 +274,7 @@ fn write_generalized(
     !table.header.iter().all(name => plain_field(name[:])) {
     raise InvalidData("empty table or invalid CSV header")
   }
-  let output = StringBuilder::new()
+  let output = StringBuilder()
   output.write_string(table.header.join(","))
   output.write_char('\n')
   for i, row in table.rows {
