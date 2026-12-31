@@ -14,6 +14,7 @@ fn int_json(n : Int32) -> Json {
 }
 
 ///|
+/// Serialize an `AuditReport` into a deterministic `Json` object.
 pub fn report_json(report : @audit.AuditReport) -> Json {
   let violations = report.violations.map(violation => {
     let constraints = violation.constraints.map(value => {
@@ -47,6 +48,7 @@ pub fn report_json(report : @audit.AuditReport) -> Json {
 }
 
 ///|
+/// Render an `AuditReport` as canonical text (`json=false`) or JSON (`json=true`).
 pub fn format_report(
   report : @audit.AuditReport,
   json~ : Bool = false,

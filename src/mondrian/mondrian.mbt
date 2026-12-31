@@ -1,16 +1,20 @@
 ///|
+/// Mondrian multidimensional partitioning strategy (`Strict` or `Relaxed`).
 pub(all) enum PartitionMode {
   Strict
   Relaxed
 }
 
 ///|
+/// Output of `anonymize`: independently verified generalized table and its audit report.
 pub struct AnonymizeResult {
   table : @model.GenTable
   report : @audit.AuditReport
 }
 
 ///|
+/// Anonymize `table` under `schema` and `target` using deterministic Mondrian
+/// generalization (`Strict` or `Relaxed`) and minimum maximum-bucket suppression.
 pub fn anonymize(
   table : @model.RawTable,
   schema : @model.Schema,

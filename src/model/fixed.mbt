@@ -55,6 +55,7 @@ pub fn parse_fixed(
 }
 
 ///|
+/// Format a fixed-point `Int64` scaled value with `decimals` fractional digits.
 pub fn format_fixed(value : Int64, decimals : Int32) -> String {
   if decimals == 0 {
     return value.to_string()

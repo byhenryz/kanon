@@ -22,17 +22,17 @@ jobs:
       matrix:
         os: [ubuntu-24.04, macos-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: "24"
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
@@ -73,5 +73,5 @@ jobs:
 
       - name: Verify CLI version and run R6 Python oracle
         run: |
-          ./_build/native/release/build/cmd/main/main.exe --version | grep -F 'kanon 0.1.0'
+          ./_build/native/release/build/cmd/main/main.exe --version | grep -F 'kanon 0.1.1'
           python3 scripts/oracle_kanon.py --binary ./_build/native/release/build/cmd/main/main.exe

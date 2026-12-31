@@ -25,7 +25,7 @@ fn run(args : Array[String]) -> Int32 raise CliFailure {
     return 0
   }
   if args.length() == 2 && (args[1] == "--version" || args[1] == "-V") {
-    emit("kanon 0.1.0\n")
+    emit("kanon 0.1.1\n")
     return 0
   }
   if args.length() < 2 {

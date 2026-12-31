@@ -1,4 +1,5 @@
 ///|
+/// Error raised when parsing JSON schemas or encoding/decoding CSV tables fails.
 #derive(Debug)
 pub(all) suberror IoError {
   CsvSyntax(String)
@@ -6,6 +7,7 @@ pub(all) suberror IoError {
 }
 
 ///|
+/// Extract the human-readable error message from an `IoError`.
 pub fn IoError::message(self : IoError) -> String {
   match self {
     CsvSyntax(message) | InvalidData(message) => message
@@ -18,6 +20,7 @@ fn plain_field(text : StringView) -> Bool {
 }
 
 ///|
+/// Parse and validate a JSON schema string with duplicate-key rejection.
 #warnings("-result_error_return")
 pub fn parse_schema(text : String) -> Result[@model.Schema, IoError] {
   Ok(schema_from_json(text)) catch {

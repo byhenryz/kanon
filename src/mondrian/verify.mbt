@@ -1,4 +1,6 @@
 ///|
+/// Error returned by `verify` distinguishing invalid original input, invalid
+/// candidate structure/generalization, and privacy-threshold violations.
 pub(all) enum VerifyError {
   BadOriginal(@model.KanonError)
   InvalidCandidate(String)
@@ -6,6 +8,8 @@ pub(all) enum VerifyError {
 }
 
 ///|
+/// Independently verify `candidate` against `original`, `schema`, and `target`,
+/// checking row-by-row generalization validity and recomputing all privacy metrics and NCP/DM.
 pub fn verify(
   original : @model.RawTable,
   candidate : @model.GenTable,

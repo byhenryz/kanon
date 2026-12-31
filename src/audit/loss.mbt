@@ -23,6 +23,7 @@ pub fn numeric_domains(
 }
 
 ///|
+/// Compute the normalized information-loss penalty in `[0, 1]` for a single QID cell.
 pub fn penalty(
   value : @model.GenValue,
   role : @model.Role,

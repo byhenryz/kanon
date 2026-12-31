@@ -1,4 +1,5 @@
 ///|
+/// Privacy constraint category reported in equivalence-class violations.
 #derive(Eq, Debug)
 pub(all) enum Constraint {
   K
@@ -8,6 +9,7 @@ pub(all) enum Constraint {
 }
 
 ///|
+/// Equivalence class failing one or more privacy constraints, with 1-based row numbers.
 pub struct Violation {
   key : Array[String]
   rows : Array[Int32]
@@ -15,6 +17,8 @@ pub struct Violation {
 }
 
 ///|
+/// Deterministic privacy audit report covering compliance, worst-case metrics,
+/// violations, suppression counts, NCP, and discernibility metric (DM).
 pub struct AuditReport {
   compliant : Bool
   actual_k : Int32?
@@ -48,6 +52,8 @@ fn key_field(value : @model.GenValue, role : @model.Role) -> String? {
 }
 
 ///|
+/// Audit a typed `GenTable` against `schema` and `target`, returning exact
+/// k-anonymity, distinct/entropy l-diversity, EMD t-closeness, DM, and violations.
 pub fn audit(
   table : @model.GenTable,
   schema : @model.Schema,
@@ -195,6 +201,7 @@ pub fn audit(
 }
 
 ///|
+/// Return a copy of `self` with its Normalized Certainty Penalty (`ncp`) set to `value`.
 pub fn AuditReport::with_ncp(self : AuditReport, value : Double) -> AuditReport {
   { ..self, ncp: Some(value), }
 }

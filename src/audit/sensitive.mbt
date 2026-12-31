@@ -1,4 +1,5 @@
 ///|
+/// Typed sensitive attribute value (categorical string or scaled ordered integer).
 #derive(Eq, Compare, Hash)
 pub(all) enum SensitiveValue {
   Category(String)
@@ -39,6 +40,7 @@ pub fn sensitive_values(
 }
 
 ///|
+/// Global sensitive-value reference distribution over retained rows for EMD computation.
 struct Reference {
   ranks : Array[Int32]
   totals : Array[Int32]
@@ -47,6 +49,7 @@ struct Reference {
 }
 
 ///|
+/// Build a global sensitive-value `Reference` distribution over `retained` row indices.
 pub fn Reference::new(
   values : Array[SensitiveValue?],
   retained : Array[Int32],
@@ -80,6 +83,7 @@ pub fn Reference::new(
 }
 
 ///|
+/// Privacy metrics (`size`, `distinct`, Shannon `entropy`, and EMD `distance`) for one class.
 pub struct ClassMetrics {
   size : Int32
   distinct : Int32
@@ -88,6 +92,7 @@ pub struct ClassMetrics {
 }
 
 ///|
+/// Compute `(distinct_count, shannon_entropy)` for a non-empty class frequency vector.
 pub fn class_entropy(counts : Array[Int32], size : Int32) -> (Int32, Double) {
   let mut distinct = 0
   let mut entropy = 0.0
@@ -102,6 +107,7 @@ pub fn class_entropy(counts : Array[Int32], size : Int32) -> (Int32, Double) {
 }
 
 ///|
+/// Compute privacy metrics for the equivalence class `rows` relative to `self`.
 pub fn Reference::metrics(
   self : Reference,
   rows : Array[Int32],
@@ -170,6 +176,7 @@ fn close_enough(target : @model.PrivacyTarget, distance : Double) -> Bool {
 }
 
 ///|
+/// Return true iff `self` satisfies all configured diversity and closeness thresholds in `target`.
 pub fn ClassMetrics::satisfies(
   self : ClassMetrics,
   target : @model.PrivacyTarget,

@@ -1,7 +1,9 @@
 ///|
+/// Reserved cell token marking a fully suppressed row in generalized CSV output.
 pub let suppression_marker : String = "__SUPPRESSED__"
 
 ///|
+/// Error returned by model validation, auditing, or Mondrian anonymization.
 #derive(Eq, Debug)
 pub(all) enum KanonError {
   InvalidInput(String)
@@ -9,6 +11,7 @@ pub(all) enum KanonError {
 }
 
 ///|
+/// Privacy role assigned to each column in a table `Schema`.
 pub(all) enum Role {
   DirectId
   NumericQid(Int32)
@@ -19,12 +22,14 @@ pub(all) enum Role {
 }
 
 ///|
+/// Validated table schema declaring column roles and generalization hierarchies.
 struct Schema {
   roles : Map[String, Role]
   has_sensitive : Bool
 }
 
 ///|
+/// Construct and validate a `Schema` from `(column_name, role)` pairs.
 pub fn Schema::new(
   columns : Array[(String, Role)],
 ) -> Result[Schema, KanonError] {
@@ -90,6 +95,8 @@ pub fn Schema::layout(
 }
 
 ///|
+/// Privacy thresholds (`k`, optional `distinct_l`/`entropy_l`/`t_closeness`, and
+/// `max_suppression` row budget).
 pub struct PrivacyTarget {
   k : Int32
   distinct_l : Int32?
@@ -99,6 +106,7 @@ pub struct PrivacyTarget {
 }
 
 ///|
+/// Construct a `PrivacyTarget` with required `k` and optional diversity/closeness bounds.
 pub fn PrivacyTarget::new(
   k : Int32,
   distinct_l~ : Int32? = None,
@@ -110,6 +118,7 @@ pub fn PrivacyTarget::new(
 }
 
 ///|
+/// Validate `self` against `schema` (checking bounds and sensitive-column requirements).
 pub fn PrivacyTarget::validate(
   self : PrivacyTarget,
   schema : Schema,
@@ -140,6 +149,8 @@ pub fn PrivacyTarget::validate(
 }
 
 ///|
+/// Typed cell value in a generalized table (numeric interval, hierarchy node,
+/// suppression marker, or raw string).
 #derive(Eq, Debug)
 pub(all) enum GenValue {
   NumRange(Int64, Int64)
@@ -149,18 +160,22 @@ pub(all) enum GenValue {
 }
 
 ///|
+/// Un-generalized original string table with header and data rows.
 pub(all) struct RawTable {
   header : Array[String]
   rows : Array[Array[String]]
 }
 
 ///|
+/// Generalized typed table projected according to a `Schema`.
 pub(all) struct GenTable {
   header : Array[String]
   rows : Array[Array[GenValue]]
 }
 
 ///|
+/// Validate and encode an original `RawTable` into a projected `GenTable`
+/// (dropping `DirectId` columns).
 pub fn encode_original(
   table : RawTable,
   schema : Schema,

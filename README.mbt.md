@@ -1,5 +1,7 @@
 # kanon
 
+[![CI](https://github.com/byhenryz/kanon/actions/workflows/ci.yml/badge.svg)](https://github.com/byhenryz/kanon/actions/workflows/ci.yml)
+
 **kanon** 是一个纯 MoonBit 实现的**结构化表格隐私审计与脱敏引擎**（含 Native CLI）。它按 Schema 声明的准标识符聚合等价类，精确报告 $k$-匿名性、distinct 与 entropy $l$-多样性以及分类/有序数值 EMD $t$-相近性，通过确定性 Strict/Relaxed Mondrian 与最少最大桶抑制泛化数据，并提供零信任独立核验器与 NCP / DM 信息损失指标。
 
 - **Package Registry**: [z2823253773-p/kanon on mooncakes.io](https://mooncakes.io/docs/z2823253773-p/kanon)

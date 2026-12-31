@@ -1,4 +1,5 @@
 ///|
+/// Validated single-rooted acyclic generalization hierarchy tree rooted at `"*"`.
 struct Hierarchy {
   names : Array[String]
   ids : Map[String, Int32]
@@ -9,6 +10,7 @@ struct Hierarchy {
 }
 
 ///|
+/// Build and validate a generalization hierarchy from `(node_name, parent_name?)` pairs.
 pub fn Hierarchy::new(
   nodes : Array[(String, String?)],
 ) -> Result[Hierarchy, KanonError] {
@@ -67,26 +69,31 @@ pub fn Hierarchy::new(
 }
 
 ///|
+/// Look up the internal integer node ID for `name`.
 pub fn Hierarchy::node(self : Hierarchy, name : String) -> Int32? {
   self.ids.get(name)
 }
 
 ///|
+/// Look up the label string for node ID `node`.
 pub fn Hierarchy::name(self : Hierarchy, node : Int32) -> String? {
   self.names.get(node)
 }
 
 ///|
+/// Return the node ID of the unique root `"*"`.
 pub fn Hierarchy::root(self : Hierarchy) -> Int32 {
   self.root_id
 }
 
 ///|
+/// Return the number of leaf descendants in the subtree rooted at `node`.
 pub fn Hierarchy::leaves(self : Hierarchy, node : Int32) -> Int32 {
   self.leaf_counts[node]
 }
 
 ///|
+/// Return the parent node ID of `node`, or `None` for the root.
 pub fn Hierarchy::parent(self : Hierarchy, node : Int32) -> Int32? {
   if node == self.root_id {
     None
@@ -96,6 +103,7 @@ pub fn Hierarchy::parent(self : Hierarchy, node : Int32) -> Int32? {
 }
 
 ///|
+/// Return the lowest common ancestor of node IDs `a` and `b`.
 pub fn Hierarchy::lca(self : Hierarchy, a : Int32, b : Int32) -> Int32 {
   let mut left = a
   let mut right = b
@@ -113,6 +121,7 @@ pub fn Hierarchy::lca(self : Hierarchy, a : Int32, b : Int32) -> Int32 {
 }
 
 ///|
+/// Return true iff `ancestor` lies on the path from `node` up to the root (inclusive).
 pub fn Hierarchy::is_ancestor(
   self : Hierarchy,
   ancestor : Int32,

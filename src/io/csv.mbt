@@ -133,6 +133,7 @@ fn read_csv(
 }
 
 ///|
+/// Parse an original (un-generalized) UTF-8 CSV table into a `RawTable`.
 #warnings("-result_error_return")
 pub fn parse_original_csv(text : String) -> Result[@model.RawTable, IoError] {
   Ok(read_original(text)) catch {
@@ -208,6 +209,7 @@ fn decode_cell(
 }
 
 ///|
+/// Decode a generalized or original CSV table against `schema` into a typed `GenTable`.
 #warnings("-result_error_return")
 pub fn decode_csv(
   text : String,
@@ -252,6 +254,7 @@ fn read_generalized(
 }
 
 ///|
+/// Encode a typed `GenTable` into canonical LF-terminated CSV.
 #warnings("-result_error_return")
 pub fn encode_csv(
   table : @model.GenTable,
